@@ -210,7 +210,7 @@ export default function Home() {
             </div>
           </section>
 
-          {active === "Data Studio" && <section className="panel table-panel"><div className="panel-heading"><div><div className="panel-kicker">DATA PREVIEW</div><h2>{fileName}</h2><p>{rows.length.toLocaleString()} records · {columns.length} variables</p></div><button className="select-pill" onClick={() => fileRef.current?.click()}><Upload size={14}/> Import CSV</button></div><div className="table-scroll"><table><thead><tr>{columns.map((column) => <th key={column}>{column}</th>)}</tr></thead><tbody>{rows.slice(0, 8).map((row, index) => <tr key={index}>{columns.map((column) => <td key={column}>{row[column]}</td>)}</tr>)}</tbody></table></div><div className="variable-pills">{columns.map((column) => <span key={column} className="variable-pill"><Database size={11}/>{column}{numericColumns.includes(column) && <b>123</b>}</span>)}</div></section>}
+          {active === "Data Studio" && <section className="panel table-panel"><div className="panel-heading"><div><div className="panel-kicker">DATA PREVIEW</div><h2>{fileName}</h2><p>{rows.length.toLocaleString()} records · {columns.length} variables</p></div><button className="select-pill" onClick={() => fileRef.current?.click()}><Upload size={14}/> Import CSV</button></div><div className="table-scroll"><table><thead><tr>{columns.map((column) => <th key={column}>{column}</th>)}</tr></thead><tbody>{rows.slice(0, 8).map((row, index) => <tr key={index}>{columns.map((column) => <td key={column}>{row[column]}</td>)}</tr>)}</tbody></table></div><div className="variable-pills">{columns.map((column) => <span key={column} className="variable-pill"><Database size={11}/>{column}{numericColumns.includes(column) && <b>123</b>}</span>)}</div><NumericSummary rows={rows} columns={numericColumns}/></section>}
 
           {answer && active !== "Overview" && <section className="panel result-panel"><div className="result-heading"><span className="ai-orb small-orb"><Sparkles size={15}/></span><div><strong>RIVILR analysis brief</strong><small>Generated from your current workspace context</small></div><button className="more-button" onClick={() => setAnswer("")}><X size={17}/></button></div><p>{answer}</p></section>}
           <footer className="footer"><span>© 2026 RIVILR</span><span>Make data make sense.</span><span className="footer-status"><i/> All systems operational</span></footer>
@@ -233,4 +233,16 @@ function Metric({ icon, label, value, change, note, tone }: { icon: React.ReactN
 }
 function Recent({ icon, color, title, meta, tag, onClick }: { icon: React.ReactNode; color: string; title: string; meta: string; tag: string; onClick: () => void }) {
   return <button className="recent-item" onClick={onClick}><span className={`recent-icon ${color}`}>{icon}</span><span className="recent-copy"><strong>{title}</strong><small>{meta}</small></span><span className="recent-time">{tag}</span><ArrowRight className="recent-arrow" size={15}/></button>;
+}
+
+function NumericSummary({ rows, columns }: { rows: Row[]; columns: string[] }) {
+  const summaries = columns.map((column) => {
+    const values = rows.map((row) => Number(row[column])).filter(Number.isFinite).sort((a, b) => a - b);
+    const mean = values.reduce((sum, value) => sum + value, 0) / (values.length || 1);
+    const median = values.length ? (values.length % 2 ? values[(values.length - 1) / 2] : (values[values.length / 2 - 1] + values[values.length / 2]) / 2) : 0;
+    const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (values.length || 1);
+    return { column, count: values.length, mean, median, min: values[0] ?? 0, max: values.at(-1) ?? 0, deviation: Math.sqrt(variance) };
+  });
+  if (!summaries.length) return <div className="empty-analysis">No numeric variables detected yet. Import a dataset with numeric columns to see descriptive summaries.</div>;
+  return <div className="summary-wrap"><div className="summary-title"><div><div className="panel-kicker">QUICK DESCRIPTIVES</div><h3>Numeric variable summary</h3></div><span className="status-pill ready"><Check size={12}/> Calculated locally</span></div><div className="summary-scroll"><table><thead><tr><th>Variable</th><th>Valid N</th><th>Mean</th><th>Median</th><th>Std. dev.</th><th>Min</th><th>Max</th></tr></thead><tbody>{summaries.map((item) => <tr key={item.column}><td><strong>{item.column}</strong></td><td>{item.count.toLocaleString()}</td><td>{item.mean.toFixed(2)}</td><td>{item.median.toFixed(2)}</td><td>{item.deviation.toFixed(2)}</td><td>{item.min}</td><td>{item.max}</td></tr>)}</tbody></table></div><p className="summary-note">Descriptive statistics use the imported rows in this browser session. Missing or non-numeric values are excluded.</p></div>;
 }
