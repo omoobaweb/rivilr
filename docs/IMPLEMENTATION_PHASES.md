@@ -1,0 +1,296 @@
+# RIVILR Implementation Phases
+
+**Companion to:** [RIVILR PRD v3.0](./RIVILR_PRD_v3.0.md)  
+**Purpose:** Deliver RIVILR in dependency-aware, testable increments.  
+**Rule:** Do not begin a phase's dependent feature work until its entry conditions are met. A phase is complete only when its exit gate passes.
+
+## Delivery model
+
+- Build and verify one vertical slice at a time; avoid building screens that have no working service behind them.
+- Keep the main branch releasable. Use short-lived feature branches and merge only after CI and acceptance checks pass.
+- Every phase includes design, API, database, frontend, tests, documentation and operational states—not frontend-only mockups.
+- Mark functionality as **implemented**, **beta**, **planned** or **unavailable** in product surfaces and release notes.
+- Never use sample metrics or hardcoded analytical results as live customer data.
+- Use the PRD's requirement IDs and maintain a traceability register for each task.
+
+## Phase 0 — Product decisions and technical foundation
+
+**Goal:** Resolve critical product decisions and establish a safe, maintainable application foundation.
+
+### Work
+1. Confirm primary launch customer segment, MVP statistical methods, survey branching scope, join scope, hosting/data region and initial pricing stance.
+2. Audit the current repository and record what is real, mocked, incomplete or broken.
+3. Agree architecture boundaries, repository conventions, environment configuration and deployment environments.
+4. Establish CI for linting, type checking, unit tests and production builds.
+5. Define design tokens and shared accessible components: cards, pills, buttons, forms, tables, dialogs, navigation and notifications.
+6. Define identity, organisation, membership, project and resource ownership.
+7. Create initial database schema and migration workflow.
+8. Add structured logging, error conventions and feature-status conventions.
+
+### Deliverables
+- Approved architecture decision records and MVP scope.
+- Repository audit and prioritised backlog.
+- CI pipeline, environment template and deployment baseline.
+- Shared UI foundation and initial database migrations.
+
+### Exit gate
+- Clean install and production build succeed.
+- CI blocks merges on failing checks.
+- Core data model and tenant ownership rules are reviewed.
+- No unresolved decision blocks Phase 1.
+
+## Phase 1 — Identity, organisations and project workspace
+
+**Goal:** Make the application a real multi-user workspace with persistent projects.
+
+### Work
+1. Implement registration, login, logout, email verification and password reset.
+2. Add Google sign-in only when OAuth credentials and callback configuration are available.
+3. Implement organisation membership and owner/member permissions.
+4. Enforce authorisation server-side for every project and resource operation.
+5. Implement create, list, rename, archive and delete project workflows.
+6. Build the dashboard with real recent projects and activity; remove fictional metrics.
+7. Add loading, empty, error, permission-denied and responsive states.
+8. Add audit events for authentication, membership and destructive actions.
+
+### Deliverables
+- Working authentication and protected application routes.
+- Persistent project workspace and role checks.
+- Tenant-isolation tests for project access.
+
+### Exit gate
+- Users can complete account and project journeys end-to-end.
+- Cross-user and cross-organisation access tests pass.
+- No project action relies only on client-side permission checks.
+
+## Phase 2 — Dataset ingestion, profiling and exploration
+
+**Goal:** Reliably turn supported files into inspectable, versioned datasets.
+
+### Work
+1. Implement secure CSV and XLSX upload with file validation and size limits.
+2. Build preview and parsing choices: delimiter, encoding, worksheet and header row.
+3. Persist original file metadata, checksum, dataset version and stable column IDs.
+4. Implement type inference and schema inspection.
+5. Add profiling: row/column counts, missingness, uniqueness, distributions and basic quality findings.
+6. Build data table with search, sort, filter, pagination and column inspection.
+7. Add derived dataset versioning and lineage foundations.
+8. Implement asynchronous job status for imports that exceed synchronous limits.
+9. Ensure exports and downloads are permission-checked.
+
+### Deliverables
+- CSV/XLSX ingestion pipeline.
+- Dataset library, preview, profile and table.
+- Import job status and error recovery.
+- Dataset version and source lineage records.
+
+### Exit gate
+- Representative valid and invalid fixture files pass parser tests.
+- Imported data persists after refresh and can be reopened.
+- Original uploads remain unchanged.
+- Tenant access, upload abuse and signed URL tests pass.
+
+## Phase 3 — Deterministic statistical engine
+
+**Goal:** Deliver trustworthy core statistics independent of the LLM.
+
+### Work
+1. Implement a typed analytical service and method registry.
+2. Add descriptive statistics and categorical frequency tables.
+3. Add crosstabs with explicit denominators and missing-data policy.
+4. Implement the approved MVP inferential methods: selected t-tests, one-way ANOVA, Pearson/Spearman correlation and chi-square, subject to the agreed scope.
+5. Validate input types, sample sufficiency and method eligibility.
+6. Return assumptions, diagnostics, warnings, sample sizes, statistics, degrees of freedom, p-values, confidence intervals and effect sizes where applicable.
+7. Persist analysis runs with dataset version, variables, filters, parameters, engine version and outputs.
+8. Build structured result tables and plain-language method descriptions.
+9. Verify numerical outputs against independent reference datasets and edge cases.
+
+### Deliverables
+- Deterministic analysis API and method catalogue.
+- Persisted analysis history and reproducibility metadata.
+- Statistical result tables and warnings.
+
+### Exit gate
+- Reference numerical tests pass within documented tolerances.
+- Missing data, constant variables, invalid types, sparse categories and small samples are handled explicitly.
+- Every result can be reproduced from saved inputs and method metadata.
+- The AI layer is not used to calculate numerical values.
+
+## Phase 4 — Survey Studio and response collection
+
+**Goal:** Enable a complete supported survey lifecycle and convert responses into analysis-ready datasets.
+
+### Work
+1. Implement survey drafts, versioning and lifecycle states.
+2. Build question editor for MVP types: text, number, single/multiple choice, dropdown, rating, Likert, yes/no and date.
+3. Add required status, option editing, validation, duplication, ordering and deletion.
+4. Build respondent preview and responsive public survey runtime.
+5. Publish surveys using non-guessable public identifiers.
+6. Validate submissions server-side; implement rate limits and duplicate/closed-survey protections.
+7. Store responses against exact survey and question versions.
+8. Build response list, filters, individual response view and export.
+9. Convert responses into versioned datasets while preserving raw answers and lineage.
+10. Add survey summary analytics with accurate denominators.
+
+### Deliverables
+- Survey builder, preview and publishing.
+- Public response collection and response management.
+- Survey-to-dataset conversion and basic survey analytics.
+
+### Exit gate
+- Respondents can complete and submit a survey on mobile and desktop.
+- Required/optional, validation, closed-state and abuse tests pass.
+- Responses remain linked to the survey version that collected them.
+- Converted datasets can be analysed through Phase 3 services.
+
+**Branching decision:** If simple conditional branching is approved for MVP, add it here with a deterministic rule evaluator and path-preview tests. Otherwise defer it and hide the non-functional logic interface.
+
+## Phase 5 — AI Analyst and evidence-backed investigation
+
+**Goal:** Let users ask questions naturally while keeping all calculations deterministic and traceable.
+
+### Work
+1. Implement project and dataset context resolution.
+2. Define an allowlisted catalogue of analysis, profile, filter and chart tools.
+3. Parse natural-language intent into validated structured plans.
+4. Ask clarification questions for ambiguous variables, filters, populations or methods.
+5. Execute approved tools through permission-scoped services.
+6. Validate tool outputs and evidence before asking the LLM to explain them.
+7. Persist conversation context, tool calls, analysis references and follow-up state.
+8. Display method, dataset, variables, filters, sample size, warnings and result references.
+9. Handle unsupported requests and failed operations without inventing answers.
+10. Add prompt-injection and untrusted-upload-content tests.
+
+### Deliverables
+- Text-based AI Analyst.
+- Structured tool orchestration and follow-up context.
+- Evidence trace linking explanations to saved analysis results.
+
+### Exit gate
+- Supported prompts trigger the correct deterministic tool.
+- Ambiguous prompts request clarification.
+- Unsupported or failed analyses are reported honestly.
+- Numerical claims in answers match persisted tool outputs.
+- Tenant and prompt-injection tests pass.
+
+## Phase 6 — Visualisation Studio and saved dashboards
+
+**Goal:** Turn real dataset queries and analysis results into editable, reusable visualisations.
+
+### Work
+1. Implement chart specifications separate from rendered output.
+2. Support MVP bar, line, pie/donut, scatter and table views.
+3. Generate charts from typed natural-language requests through the AI tool catalogue.
+4. Add manual editing for chart type, axes, grouping, aggregation, sorting, filters, labels and titles where applicable.
+5. Store chart configuration, query definition, dataset version and result metadata.
+6. Add save, rename, duplicate and delete chart workflows.
+7. Mark charts stale when their source dataset version changes.
+8. Add V1 dashboard composition only after chart persistence is stable.
+9. Provide accessible chart summaries and table alternatives.
+
+### Deliverables
+- Functional chart generation and editing.
+- Saved visualisation library.
+- Source and filter trace for every chart.
+
+### Exit gate
+- Charts are generated from real query results, not hardcoded arrays.
+- Editing changes the actual chart query/configuration.
+- Saved charts reopen correctly and stale-source warnings work.
+- Visualisation permission and accessibility checks pass.
+
+## Phase 7 — Voice Analyst, reports and integrations
+
+**Goal:** Extend the proven text and analysis workflows to speech and external sources.
+
+### Work
+1. Add speech-to-text with visible transcript and correction where practical.
+2. Add text-to-speech, mute and interruption controls.
+3. Reuse Phase 5 tool orchestration for spoken requests; do not create a separate analytical path.
+4. Add voice status, permission and error states with keyboard/text alternatives.
+5. Add report generation with methodology, findings, charts, limitations and evidence.
+6. Add PDF/XLSX exports with labels, units and source context.
+7. Integrate selected external sources (for example Google Sheets or approved databases/APIs) one connector at a time.
+8. For each connector, define OAuth/scopes, sync behaviour, pagination, rate limits, schema mapping, lineage and revocation.
+9. Add scheduled reports only after job reliability and usage controls are proven.
+
+### Deliverables
+- Voice input/output over existing analysis workflows.
+- Evidence-backed reports and exports.
+- First approved external connector(s).
+
+### Exit gate
+- Text and voice produce equivalent analytical results for supported requests.
+- Users can interrupt speech and recover from denied microphone permissions.
+- Reports are reproducible and export permissions are enforced.
+- Connector syncs preserve lineage and do not silently overwrite source data.
+
+## Phase 8 — Production hardening and controlled launch
+
+**Goal:** Prove the platform is secure, reliable, observable and supportable before broad release.
+
+### Work
+1. Complete tenant-isolation and role-permission test suites across APIs, workers, exports and storage.
+2. Perform security review of authentication, uploads, public surveys, AI tools and integrations.
+3. Implement backup and restore drills, retention and deletion workflows.
+4. Add monitoring, alerting, audit review and operational runbooks.
+5. Load-test ingestion, analysis, survey submissions and AI orchestration.
+6. Add usage metering and configurable quotas; enable billing only when pricing is approved.
+7. Validate privacy notices, data-processing disclosures and applicable legal requirements.
+8. Run usability and accessibility testing with representative users.
+9. Conduct pilot onboarding, feedback collection and issue triage.
+10. Prepare rollback and incident-response plans.
+
+### Deliverables
+- Production readiness report.
+- Security, performance and recovery evidence.
+- Pilot release and support runbooks.
+
+### Exit gate
+- Critical security issues are resolved.
+- Restore drills and key load tests pass agreed targets.
+- No P0/P1 defects remain in core journeys.
+- Privacy, support, monitoring and rollback procedures are approved.
+
+## Recommended MVP release boundary
+
+The first credible MVP should complete **Phases 0–6**, with scope kept deliberately narrow:
+
+- Persistent accounts, projects and datasets.
+- CSV/XLSX upload, profiling and exploration.
+- Deterministic descriptive statistics, frequencies, crosstabs and the specifically approved inferential tests.
+- A complete survey lifecycle for the supported question types.
+- Text AI Analyst grounded in deterministic tools.
+- Editable, saved core visualisations.
+
+Voice, broad external integrations, advanced statistical modelling, complex joins, advanced dashboarding and scheduled agents should follow in later releases unless explicitly prioritised and resourced.
+
+## Cross-phase Definition of Done
+
+A feature is not complete until all applicable checks pass:
+
+- Requirement ID and acceptance test are recorded.
+- UI is connected to a real API/service and persistent data.
+- Server-side validation and authorisation are enforced.
+- Loading, empty, success, validation, failure and permission states are covered.
+- Responsive and accessibility checks pass.
+- Unit, integration and end-to-end tests pass.
+- Logs and metrics are available for operationally important work.
+- Documentation and environment configuration are updated.
+- No mock data or fake success state remains in a production path.
+
+## Dependency overview
+
+```text
+Phase 0: Decisions + foundation
+  └── Phase 1: Identity + projects
+       └── Phase 2: Data ingestion + exploration
+            ├── Phase 3: Statistical engine ──┐
+            └── Phase 4: Survey Studio ───────┤
+                                               └── Phase 5: AI Analyst
+                                                    └── Phase 6: Visualisation
+                                                         └── Phase 7: Voice/reports/integrations
+                                                              └── Phase 8: Production hardening
+```
+
+Phases 3 and 4 can proceed in parallel once Phase 2's dataset contracts are stable. Phase 5 depends on the stable analytical APIs from Phase 3 and the data/survey context from Phases 2 and 4. Phase 6 can start chart-spec design earlier, but production chart generation must use the real data and analysis services.
