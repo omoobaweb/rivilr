@@ -34,7 +34,7 @@ export function DatasetAnalysisClient({datasetId,columns}:{datasetId:string;colu
    </>:null}
    {method==="anova"?field("Grouping variable",group,setGroup,categorical):null}
    {method==="correlation"?<>{field("Second numeric variable",second,setSecond,numeric.filter(c=>c.id!==variable))}<label className="analysis-field">Correlation type<select value={correlation} onChange={e=>setCorrelation(e.target.value)}><option value="pearson">Pearson</option><option value="spearman">Spearman</option></select></label></>:null}
-   <button className="analysis-run" disabled={loading||!columns.length||(["descriptive","frequency","t_test","anova","correlation"].includes(method)&&!numeric.length)||(["crosstab","chi_square"].includes(method)&&categorical.length<2)} onClick={run}>{loading?"Calculating…":"Run analysis"}</button>
+   <button className="analysis-run" disabled={loading||!columns.length||(["descriptive","frequency","t_test","anova","correlation"].includes(method)&&!numeric.length)||(["crosstab","chi_square"].includes(method)&&categorical.length<2)||((method==="anova"||(method==="t_test"&&mode==="independent"))&&!categorical.length)} onClick={run}>{loading?"Calculating…":"Run analysis"}</button>
   </div>
   {error?<p className="workspace-alert error" role="alert">{error}</p>:null}
   {current?<div className="analysis-result"><div className="analysis-result-heading"><div><span className="auth-eyebrow">SAVED RESULT</span><h3>{current.result.label}</h3><p>{current.result.summary}</p></div><span className="phase2-version">N = {current.result.sampleSize}</span></div>
