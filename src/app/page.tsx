@@ -40,12 +40,43 @@ const sampleRows: Row[] = [
 ];
 
 function parseCsv(text: string): Row[] {
-  const lines = text.trim().split(/\r?\n/);
-  if (lines.length < 2) return [];
-  const headers = lines[0].split(",").map((v) => v.trim().replace(/^"|"$/g, ""));
-  return lines.slice(1).filter(Boolean).map((line) => {
-    const values = line.split(",").map((v) => v.trim().replace(/^"|"$/g, ""));
-    return Object.fromEntries(headers.map((header, index) => [header || `column_${index + 1}`, values[index] ?? ""]));
+  // Preserve commas, escaped quotes and line breaks inside quoted cells.
+  const input = text.replace(/^\uFEFF/, "");
+  const records: string[][] = [];
+  let record: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let index = 0; index < input.length; index += 1) {
+    const character = input[index];
+    if (quoted) {
+      if (character === '"' && input[index + 1] === '"') { cell += '"'; index += 1; }
+      else if (character === '"') quoted = false;
+      else cell += character;
+    } else if (character === '"' && cell.length === 0) quoted = true;
+    else if (character === ",") { record.push(cell); cell = ""; }
+    else if (character === "\n" || character === "\r") {
+      if (character === "\r" && input[index + 1] === "\n") index += 1;
+      record.push(cell); cell = "";
+      if (record.some((value) => value.trim() !== "")) records.push(record);
+      record = [];
+    } else cell += character;
+  }
+  if (quoted) throw new Error("The CSV contains an unclosed quoted field.");
+  record.push(cell);
+  if (record.some((value) => value.trim() !== "")) records.push(record);
+  if (records.length < 2) return [];
+  const seen = new Map<string, number>();
+  const headers = records[0].map((value, index) => {
+    const header = value.trim() || `column_${index + 1}`;
+    const count = (seen.get(header) ?? 0) + 1;
+    seen.set(header, count);
+    return count === 1 ? header : `${header}_${count}`;
+  });
+  return records.slice(1).map((values, rowIndex) => {
+    if (values.length > headers.length && values.slice(headers.length).some((value) => value.trim() !== "")) {
+      throw new Error(`Row ${rowIndex + 2} contains more values than the header row.`);
+    }
+    return Object.fromEntries(headers.map((header, index) => [header, (values[index] ?? "").trim()]));
   });
 }
 
@@ -53,8 +84,8 @@ export default function Home() {
   const [active, setActive] = useState("Overview");
   const [prompt, setPrompt] = useState("");
   const [answer, setAnswer] = useState("");
-  const [rows, setRows] = useState<Row[]>(sampleRows);
-  const [fileName, setFileName] = useState("Customer feedback — Q3.csv");
+  const [rows, setRows] = useState<Row[]>([]);
+  const [fileName, setFileName] = useState("No dataset imported");
   const [listening, setListening] = useState(false);
   const [toast, setToast] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -99,20 +130,26 @@ export default function Home() {
 
   function importFile(file?: File) {
     if (!file) return;
+    if (file.size > 15 * 1024 * 1024) { showToast("This file is larger than the 15 MB browser-import limit."); return; }
     if (!file.name.toLowerCase().endsWith(".csv")) {
       showToast("CSV import is enabled in this starter. Excel support is on the roadmap.");
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
-      const parsed = parseCsv(String(reader.result ?? ""));
-      if (!parsed.length) { showToast("We couldn’t find tabular rows in that CSV."); return; }
-      setRows(parsed);
-      setFileName(file.name);
-      setActive("Data Studio");
-      setAnswer("");
-      showToast(`Imported ${parsed.length.toLocaleString()} rows successfully.`);
+      try {
+        const parsed = parseCsv(String(reader.result ?? ""));
+        if (!parsed.length) { showToast("The CSV needs a header row and at least one data row."); return; }
+        setRows(parsed);
+        setFileName(file.name);
+        setActive("Data Studio");
+        setAnswer("");
+        showToast(`Imported ${parsed.length.toLocaleString()} rows successfully.`);
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : "Could not parse this CSV file.");
+      }
     };
+    reader.onerror = () => showToast("The file could not be read. Please try again.");
     reader.readAsText(file);
   }
 
@@ -173,10 +210,10 @@ export default function Home() {
           </section>
 
           <section className="metrics-grid">
-            <Metric icon={<FileSpreadsheet size={17}/>} label="Total responses" value={rows.length === sampleRows.length ? "2,846" : rows.length.toLocaleString()} change="+12.8%" note="vs. last month" tone="blue"/>
-            <Metric icon={<FilePlus2 size={17}/>} label="Active forms" value="08" change="+2" note="this month" tone="violet"/>
-            <Metric icon={<Database size={17}/>} label="Datasets" value="12" change="+3" note="this month" tone="mint"/>
-            <Metric icon={<Gauge size={17}/>} label="Analyses run" value="164" change="+24.6%" note="vs. last month" tone="orange"/>
+            <Metric icon={<FileSpreadsheet size={17}/>} label="Total responses" value={rows.length.toLocaleString()} change="+12.8%" note="vs. last month" tone="blue"/>
+            <Metric icon={<FilePlus2 size={17}/>} label="Imported rows" value={rows.length.toLocaleString()} change="—" note="current browser session" tone="violet"/>
+            <Metric icon={<Database size={17}/>} label="Variables" value={columns.length.toLocaleString()} change="—" note="in current dataset" tone="mint"/>
+            <Metric icon={<Gauge size={17}/>} label="Numeric fields" value={numericColumns.length.toLocaleString()} change="—" note="detected in current dataset" tone="orange"/>
           </section>
 
           <section className="content-grid">
