@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./phase2.css";
 import "./phase2-extra.css";
+import "./phase4.css";
 
 export const metadata: Metadata = {
   title: "RIVILR — Data intelligence, made clear",
