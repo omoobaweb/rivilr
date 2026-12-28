@@ -25,27 +25,45 @@ const navigation: NavItem[] = [
   { label: "Visualisations", icon: BarChart3 },
   { label: "Reports", icon: FileBarChart2 },
 ];
-const chartData = [
-  { month: "Jan", responses: 340 }, { month: "Feb", responses: 470 },
-  { month: "Mar", responses: 420 }, { month: "Apr", responses: 610 },
-  { month: "May", responses: 560 }, { month: "Jun", responses: 780 },
-  { month: "Jul", responses: 720 }, { month: "Aug", responses: 940 },
-];
-const sampleRows: Row[] = [
-  { respondent: "Amina Yusuf", region: "North Central", satisfaction: "5", age: "24" },
-  { respondent: "Daniel Okafor", region: "South East", satisfaction: "4", age: "31" },
-  { respondent: "Tomi Adeyemi", region: "South West", satisfaction: "5", age: "27" },
-  { respondent: "Fatima Bello", region: "North West", satisfaction: "3", age: "36" },
-  { respondent: "Chinedu Obi", region: "South East", satisfaction: "4", age: "29" },
-];
-
+const chartData: { month: string; responses: number }[] = [];
 function parseCsv(text: string): Row[] {
-  const lines = text.trim().split(/\r?\n/);
-  if (lines.length < 2) return [];
-  const headers = lines[0].split(",").map((v) => v.trim().replace(/^"|"$/g, ""));
-  return lines.slice(1).filter(Boolean).map((line) => {
-    const values = line.split(",").map((v) => v.trim().replace(/^"|"$/g, ""));
-    return Object.fromEntries(headers.map((header, index) => [header || `column_${index + 1}`, values[index] ?? ""]));
+  // Preserve commas, escaped quotes and line breaks inside quoted cells.
+  const input = text.replace(/^\uFEFF/, "");
+  const records: string[][] = [];
+  let record: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let index = 0; index < input.length; index += 1) {
+    const character = input[index];
+    if (quoted) {
+      if (character === '"' && input[index + 1] === '"') { cell += '"'; index += 1; }
+      else if (character === '"') quoted = false;
+      else cell += character;
+    } else if (character === '"' && cell.length === 0) quoted = true;
+    else if (character === ",") { record.push(cell); cell = ""; }
+    else if (character === "\n" || character === "\r") {
+      if (character === "\r" && input[index + 1] === "\n") index += 1;
+      record.push(cell); cell = "";
+      if (record.some((value) => value.trim() !== "")) records.push(record);
+      record = [];
+    } else cell += character;
+  }
+  if (quoted) throw new Error("The CSV contains an unclosed quoted field.");
+  record.push(cell);
+  if (record.some((value) => value.trim() !== "")) records.push(record);
+  if (records.length < 2) return [];
+  const seen = new Map<string, number>();
+  const headers = records[0].map((value, index) => {
+    const header = value.trim() || `column_${index + 1}`;
+    const count = (seen.get(header) ?? 0) + 1;
+    seen.set(header, count);
+    return count === 1 ? header : `${header}_${count}`;
+  });
+  return records.slice(1).map((values, rowIndex) => {
+    if (values.length > headers.length && values.slice(headers.length).some((value) => value.trim() !== "")) {
+      throw new Error(`Row ${rowIndex + 2} contains more values than the header row.`);
+    }
+    return Object.fromEntries(headers.map((header, index) => [header, (values[index] ?? "").trim()]));
   });
 }
 
@@ -53,8 +71,8 @@ export default function Home() {
   const [active, setActive] = useState("Overview");
   const [prompt, setPrompt] = useState("");
   const [answer, setAnswer] = useState("");
-  const [rows, setRows] = useState<Row[]>(sampleRows);
-  const [fileName, setFileName] = useState("Customer feedback — Q3.csv");
+  const [rows, setRows] = useState<Row[]>([]);
+  const [fileName, setFileName] = useState("No dataset imported");
   const [listening, setListening] = useState(false);
   const [toast, setToast] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -99,20 +117,26 @@ export default function Home() {
 
   function importFile(file?: File) {
     if (!file) return;
+    if (file.size > 15 * 1024 * 1024) { showToast("This file is larger than the 15 MB browser-import limit."); return; }
     if (!file.name.toLowerCase().endsWith(".csv")) {
       showToast("CSV import is enabled in this starter. Excel support is on the roadmap.");
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
-      const parsed = parseCsv(String(reader.result ?? ""));
-      if (!parsed.length) { showToast("We couldn’t find tabular rows in that CSV."); return; }
-      setRows(parsed);
-      setFileName(file.name);
-      setActive("Data Studio");
-      setAnswer("");
-      showToast(`Imported ${parsed.length.toLocaleString()} rows successfully.`);
+      try {
+        const parsed = parseCsv(String(reader.result ?? ""));
+        if (!parsed.length) { showToast("The CSV needs a header row and at least one data row."); return; }
+        setRows(parsed);
+        setFileName(file.name);
+        setActive("Data Studio");
+        setAnswer("");
+        showToast(`Imported ${parsed.length.toLocaleString()} rows successfully.`);
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : "Could not parse this CSV file.");
+      }
     };
+    reader.onerror = () => showToast("The file could not be read. Please try again.");
     reader.readAsText(file);
   }
 
@@ -173,17 +197,17 @@ export default function Home() {
           </section>
 
           <section className="metrics-grid">
-            <Metric icon={<FileSpreadsheet size={17}/>} label="Total responses" value={rows.length === sampleRows.length ? "2,846" : rows.length.toLocaleString()} change="+12.8%" note="vs. last month" tone="blue"/>
-            <Metric icon={<FilePlus2 size={17}/>} label="Active forms" value="08" change="+2" note="this month" tone="violet"/>
-            <Metric icon={<Database size={17}/>} label="Datasets" value="12" change="+3" note="this month" tone="mint"/>
-            <Metric icon={<Gauge size={17}/>} label="Analyses run" value="164" change="+24.6%" note="vs. last month" tone="orange"/>
+            <Metric icon={<FileSpreadsheet size={17}/>} label="Dataset rows" value={rows.length.toLocaleString()} change="—" note="current browser session" tone="blue"/>
+            <Metric icon={<FilePlus2 size={17}/>} label="Variables" value={columns.length.toLocaleString()} change="—" note="in current dataset" tone="violet"/>
+            <Metric icon={<Database size={17}/>} label="Numeric fields" value={numericColumns.length.toLocaleString()} change="—" note="detected in current dataset" tone="mint"/>
+            <Metric icon={<Gauge size={17}/>} label="File status" value={rows.length ? "Ready" : "Empty"} change="—" note="current browser session" tone="orange"/>
           </section>
 
           <section className="content-grid">
             <div className="panel chart-panel">
-              <div className="panel-heading"><div><div className="panel-kicker">WORKSPACE ACTIVITY</div><h2>Response overview</h2><p>Response collection across your projects</p></div><button className="select-pill">Last 8 months <ChevronDown size={14}/></button></div>
-              <div className="chart-legend"><span><i className="legend-dot"/> Responses</span><span className="chart-total">4,892 <small>total responses</small></span></div>
-              <div className="chart-wrap"><ResponsiveContainer width="100%" height="100%"><AreaChart data={chartData} margin={{ top: 12, right: 8, left: -20, bottom: 0 }}><defs><linearGradient id="responseFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#5669D9" stopOpacity={0.2}/><stop offset="95%" stopColor="#5669D9" stopOpacity={0}/></linearGradient></defs><CartesianGrid stroke="#EEF0F5" vertical={false}/><XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#98A0B2", fontSize: 11 }}/><YAxis axisLine={false} tickLine={false} tick={{ fill: "#98A0B2", fontSize: 11 }}/><Tooltip contentStyle={{ border: "1px solid #E8EAF0", borderRadius: 12, boxShadow: "0 8px 24px #1B254012" }}/><Area type="monotone" dataKey="responses" stroke="#5969D9" strokeWidth={2.5} fill="url(#responseFill)" activeDot={{ r: 5, strokeWidth: 0 }}/></AreaChart></ResponsiveContainer></div>
+              <div className="panel-heading"><div><div className="panel-kicker">DATASET OVERVIEW</div><h2>Imported dataset</h2><p>Rows and variables in your current browser session</p></div><span className="select-pill">Current dataset</span></div>
+              <div className="chart-legend"><span><i className="legend-dot"/> Dataset rows</span><span className="chart-total">{rows.length.toLocaleString()} <small>imported rows</small></span></div>
+              <div className="chart-wrap">{chartData.length ? <ResponsiveContainer width="100%" height="100%"><AreaChart data={chartData} margin={{ top: 12, right: 8, left: -20, bottom: 0 }}><CartesianGrid stroke="#EEF0F5" vertical={false}/><XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#98A0B2", fontSize: 11 }}/><YAxis axisLine={false} tickLine={false} tick={{ fill: "#98A0B2", fontSize: 11 }}/><Tooltip/><Area type="monotone" dataKey="responses" stroke="#5969D9" strokeWidth={2.5} fill="#5969D922"/></AreaChart></ResponsiveContainer> : <div className="empty-analysis">Import a dataset to see activity based on your own data. Historical response analytics will appear when response collection is connected.</div>}</div>
             </div>
             <div className="panel activity-panel">
               <div className="panel-heading"><div><div className="panel-kicker">RECENT WORK</div><h2>Continue where you left off</h2></div><button className="more-button" aria-label="More options"><MoreHorizontal size={19}/></button></div>
