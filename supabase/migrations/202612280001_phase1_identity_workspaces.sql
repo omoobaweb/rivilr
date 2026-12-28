@@ -30,7 +30,6 @@ create table if not exists public.audit_events (
 );
 create index if not exists audit_events_org_created_idx on public.audit_events(organisation_id,created_at desc);
 
--- SECURITY DEFINER membership helpers prevent recursive RLS evaluation.
 create or replace function public.is_org_member(target_organisation_id uuid)
 returns boolean language sql stable security definer set search_path=public as $$
  select exists(select 1 from public.org_memberships m where m.organisation_id=target_organisation_id and m.user_id=auth.uid() and m.status='active');
@@ -82,7 +81,9 @@ alter table public.org_memberships enable row level security;
 alter table public.projects enable row level security;
 alter table public.audit_events enable row level security;
 grant select on public.organisations,public.org_memberships,public.audit_events to authenticated;
-grant select,insert,update,delete on public.projects to authenticated;
+grant select,delete on public.projects to authenticated;
+grant insert (organisation_id,name,description,created_by) on public.projects to authenticated;
+grant update (name,description,status) on public.projects to authenticated;
 
 drop policy if exists organisations_select_member on public.organisations;
 create policy organisations_select_member on public.organisations for select to authenticated using(public.is_org_member(id));

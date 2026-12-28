@@ -1,12 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { parseProjectInput, isUuid } from "../src/lib/projects/validation.js";
+import { parseProjectInput, isUuid } from "../src/lib/projects/validation.mjs";
 
 test("project names are trimmed and bounded", () => {
-  assert.deepEqual(parseProjectInput({ name: "  Survey  ", description: "  Notes " }), {
-    ok: true, data: { name: "Survey", description: "Notes" },
-  });
+  assert.deepEqual(parseProjectInput({ name: "  Survey  ", description: "  Notes " }), { ok: true, data: { name: "Survey", description: "Notes" } });
   assert.equal(parseProjectInput({ name: "x" }).ok, false);
   assert.equal(parseProjectInput({ name: "a".repeat(81) }).ok, false);
   assert.equal(parseProjectInput({ name: "Valid", description: "x".repeat(501) }).ok, false);
@@ -21,10 +19,11 @@ test("project identifiers must be UUIDs", () => {
 
 test("database migration enables RLS and tenant-scoped policies", async () => {
   const sql = await readFile(new URL("../supabase/migrations/202612280001_phase1_identity_workspaces.sql", import.meta.url), "utf8");
-  for (const token of ["enable row level security", "auth.uid()", "org_memberships", "projects", "handle_new_user", "audit_events"]) {
+  for (const token of ["enable row level security", "auth.uid()", "org_memberships", "projects", "handle_new_user", "audit_events", "is_org_member"]) {
     assert.ok(sql.toLowerCase().includes(token.toLowerCase()), "Missing migration contract: " + token);
   }
   assert.match(sql, /create policy projects_delete_owner/);
+  assert.match(sql, /grant update \(name,description,status\) on public.projects to authenticated/);
 });
 
 test("project API uses authenticated server-side Supabase client", async () => {
