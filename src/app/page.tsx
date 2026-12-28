@@ -25,20 +25,7 @@ const navigation: NavItem[] = [
   { label: "Visualisations", icon: BarChart3 },
   { label: "Reports", icon: FileBarChart2 },
 ];
-const chartData = [
-  { month: "Jan", responses: 340 }, { month: "Feb", responses: 470 },
-  { month: "Mar", responses: 420 }, { month: "Apr", responses: 610 },
-  { month: "May", responses: 560 }, { month: "Jun", responses: 780 },
-  { month: "Jul", responses: 720 }, { month: "Aug", responses: 940 },
-];
-const sampleRows: Row[] = [
-  { respondent: "Amina Yusuf", region: "North Central", satisfaction: "5", age: "24" },
-  { respondent: "Daniel Okafor", region: "South East", satisfaction: "4", age: "31" },
-  { respondent: "Tomi Adeyemi", region: "South West", satisfaction: "5", age: "27" },
-  { respondent: "Fatima Bello", region: "North West", satisfaction: "3", age: "36" },
-  { respondent: "Chinedu Obi", region: "South East", satisfaction: "4", age: "29" },
-];
-
+const chartData: { month: string; responses: number }[] = [];
 function parseCsv(text: string): Row[] {
   // Preserve commas, escaped quotes and line breaks inside quoted cells.
   const input = text.replace(/^\uFEFF/, "");
@@ -219,8 +206,8 @@ export default function Home() {
           <section className="content-grid">
             <div className="panel chart-panel">
               <div className="panel-heading"><div><div className="panel-kicker">WORKSPACE ACTIVITY</div><h2>Response overview</h2><p>Response collection across your projects</p></div><button className="select-pill">Last 8 months <ChevronDown size={14}/></button></div>
-              <div className="chart-legend"><span><i className="legend-dot"/> Responses</span><span className="chart-total">4,892 <small>total responses</small></span></div>
-              <div className="chart-wrap"><ResponsiveContainer width="100%" height="100%"><AreaChart data={chartData} margin={{ top: 12, right: 8, left: -20, bottom: 0 }}><defs><linearGradient id="responseFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#5669D9" stopOpacity={0.2}/><stop offset="95%" stopColor="#5669D9" stopOpacity={0}/></linearGradient></defs><CartesianGrid stroke="#EEF0F5" vertical={false}/><XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#98A0B2", fontSize: 11 }}/><YAxis axisLine={false} tickLine={false} tick={{ fill: "#98A0B2", fontSize: 11 }}/><Tooltip contentStyle={{ border: "1px solid #E8EAF0", borderRadius: 12, boxShadow: "0 8px 24px #1B254012" }}/><Area type="monotone" dataKey="responses" stroke="#5969D9" strokeWidth={2.5} fill="url(#responseFill)" activeDot={{ r: 5, strokeWidth: 0 }}/></AreaChart></ResponsiveContainer></div>
+              <div className="chart-legend"><span><i className="legend-dot"/> Responses</span><span className="chart-total">{rows.length.toLocaleString()} <small>imported rows</small></span></div>
+              <div className="chart-wrap">{chartData.length ? <ResponsiveContainer width="100%" height="100%"><AreaChart data={chartData} margin={{ top: 12, right: 8, left: -20, bottom: 0 }}><CartesianGrid stroke="#EEF0F5" vertical={false}/><XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#98A0B2", fontSize: 11 }}/><YAxis axisLine={false} tickLine={false} tick={{ fill: "#98A0B2", fontSize: 11 }}/><Tooltip/><Area type="monotone" dataKey="responses" stroke="#5969D9" strokeWidth={2.5} fill="#5969D922"/></AreaChart></ResponsiveContainer> : <div className="empty-analysis">Import a dataset to see activity based on your own data. Historical response analytics will appear when response collection is connected.</div>}</div>
             </div>
             <div className="panel activity-panel">
               <div className="panel-heading"><div><div className="panel-kicker">RECENT WORK</div><h2>Continue where you left off</h2></div><button className="more-button" aria-label="More options"><MoreHorizontal size={19}/></button></div>
