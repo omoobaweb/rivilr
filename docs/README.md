@@ -1,7 +1,8 @@
-# RIVILR Documentation
+# RIVILR implementation documentation
 
-- [Product Requirements Document — v3.0](./RIVILR_PRD_v3.0.md)
+- [Product requirements](./RIVILR_PRD_v3.0.md)
 - [Implementation phases](./IMPLEMENTATION_PHASES.md)
-- [Phase 0 checklist](./phase-0/PHASE_0_CHECKLIST.md)
-- [Phase 1 identity and workspace implementation](./phase-1/README.md)
-- [Phase 2 dataset ingestion and exploration](./phase-2/README.md)
+- [Phase 0 — Foundation](./phase-0/PHASE_0_CHECKLIST.md)
+- [Phase 1 — Identity and workspace](./phase-1/README.md)
+- [Phase 2 — Dataset ingestion and exploration](./phase-2/README.md)
+- [Phase 3 — Deterministic statistical engine](./phase-3/README.md)
