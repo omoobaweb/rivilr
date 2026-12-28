@@ -4,6 +4,8 @@ import { isFirebaseConfigured } from "@/lib/firebase/config";
 import { isDatabaseConfigured } from "@/lib/neon";
 import { redirect } from "next/navigation";
 
+export const dynamic = "force-dynamic";
+
 export default function SignupPage() {
   if (!isFirebaseConfigured() || !isDatabaseConfigured()) redirect("/setup");
   return <main className="auth-shell"><section className="auth-card">
