@@ -18,17 +18,22 @@ export async function PATCH(request: Request, context: Context) {
   const input = body as { name?: unknown; description?: unknown; status?: unknown };
   let name: string | null = null;
   let description: string | null = null;
-  if (input.name !== undefined || input.description !== undefined) {
-    const parsed = parseProjectInput({ name: input.name, description: input.description ?? "" });
-    if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
-    name = parsed.data.name; description = parsed.data.description;
+  if (input.name !== undefined) {
+    const parsedName = parseProjectInput({ name: input.name, description: "" });
+    if (!parsedName.ok) return NextResponse.json({ error: parsedName.error }, { status: 400 });
+    name = parsedName.data.name;
+  }
+  if (input.description !== undefined) {
+    const parsedDescription = parseProjectInput({ name: "Valid", description: input.description });
+    if (!parsedDescription.ok) return NextResponse.json({ error: parsedDescription.error }, { status: 400 });
+    description = parsedDescription.data.description;
   }
   let status: string | null = null;
   if (input.status !== undefined) {
     if (input.status !== "active" && input.status !== "archived") return NextResponse.json({ error: "Invalid project status." }, { status: 400 });
     status = input.status;
   }
-  if (name === null && status === null) return NextResponse.json({ error: "No valid changes supplied." }, { status: 400 });
+  if (name === null && description === null && status === null) return NextResponse.json({ error: "No valid changes supplied." }, { status: 400 });
   const sql = getDb();
   const rows = await sql`WITH updated AS (
       UPDATE projects p SET name = COALESCE(${name}, p.name), description = COALESCE(${description}, p.description), status = COALESCE(${status}, p.status), updated_at = now()
