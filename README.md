@@ -1,29 +1,22 @@
 # RIVILR
 
-**Create. Collect. Analyse. Visualise.**  
 **Turn Data Into Decisions.**
 
-RIVILR is an AI-powered data intelligence workspace bringing together survey creation, response collection, data preparation, statistical analysis and natural-language visualisation.
+RIVILR is an AI-powered data intelligence workspace connecting survey creation, response collection, data preparation, statistical analysis and natural-language visualisation.
 
 ## Current status
 
-Phase 1 introduces Firebase Authentication and a Neon PostgreSQL-backed organisation/project workspace. Configure the Firebase web app, Firebase Admin service account and Neon database, then apply the Phase 1 SQL migration before live account and workspace flows can run. The former dashboard prototype is retained at /prototype and must not be treated as live data.
+Phase 1 provides Firebase Authentication and Neon PostgreSQL-backed organisation/project workspaces. Phase 2 adds bounded CSV/XLSX ingestion, preview, dataset profiling and row exploration. The former dashboard prototype remains at /prototype and is a visual reference only.
 
-## Development
+## Setup
 
-    npm install
-    npm run dev
+1. Configure Firebase web app settings and the server-only Firebase Admin service account.
+2. Configure Neon DATABASE_URL.
+3. Apply migrations in order: Phase 1 `neon/migrations/202612280001_phase1_identity_workspaces.sql`, then Phase 2 `neon/migrations/202612280002_phase2_datasets.sql`.
+4. Copy `.env.example` to `.env.local` and configure the same variables in Vercel.
+5. Run `npm install`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`.
 
-## Quality checks
-
-    npm run lint
-    npm run typecheck
-    npm test
-    npm run build
-
-## Environment
-
-Copy .env.example to .env.local. Configure the Firebase web app settings, server-only Firebase Admin service-account values and Neon DATABASE_URL. Never expose service-account credentials or the Neon connection string to browser code or commit secrets.
+Never expose Firebase Admin credentials or DATABASE_URL to browser code or commit secrets.
 
 ## Documentation
 
@@ -31,3 +24,4 @@ Copy .env.example to .env.local. Configure the Firebase web app settings, server
 - Implementation phases: docs/IMPLEMENTATION_PHASES.md
 - Phase 0 foundation: docs/phase-0/
 - Phase 1 identity and workspaces: docs/phase-1/README.md
+- Phase 2 datasets: docs/phase-2/README.md
