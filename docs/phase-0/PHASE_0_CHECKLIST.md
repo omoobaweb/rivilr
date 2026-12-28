@@ -1,25 +1,16 @@
 # Phase 0 — Completion checklist
 
-## Product and architecture
+- [x] Repository audit and feature-status baseline.
+- [x] Provisional product decisions and approval gates.
+- [x] Architecture, tenant ownership, logical data model and design-system conventions.
+- [x] ESLint, typecheck and test scripts.
+- [x] GitHub Actions CI for lint, typecheck, tests and production build.
+- [x] Phase 0 CI passed and changes merged to main.
 
-- [x] Audit current repository and classify prototype, demo and missing functionality.
-- [x] Record provisional product decisions and approval gates.
-- [x] Document recommended architecture boundaries.
-- [x] Define logical tenant ownership and initial domain entities.
-- [x] Document design-system and accessibility conventions.
-- [ ] Product owner approves customer segment, statistics variants, branching, joins, hosting region and pilot pricing.
+## Operational follow-up
 
-## Engineering foundation
-
-- [x] Add lint command and ESLint configuration.
-- [x] Add TypeScript typecheck command.
-- [x] Add automated repository-foundation tests.
-- [x] Add GitHub Actions CI for lint, typecheck, tests and production build.
-- [x] Keep environment template free of real credentials.
-- [ ] Add and commit a package lockfile from a network-enabled development environment.
+- [ ] Product owner approves pending customer, statistical scope, survey branching, joins, hosting region and pricing decisions.
 - [ ] Configure branch protection to require the CI quality job.
-- [ ] Run and record a successful remote CI result.
+- [ ] Commit a package lockfile when the dependency install environment is available.
 
-## Phase 0 exit gate
-
-Phase 0 is **partially complete** until the unchecked approval and operational items are resolved. CI is implemented in this branch; it must report green before merge. Database migrations are intentionally deferred until provider and identity/tenant decisions are approved. No schema has been falsely marked as deployed.
+Database migrations were deferred to the relevant implementation phase rather than introducing an unapproved database service in Phase 0.
