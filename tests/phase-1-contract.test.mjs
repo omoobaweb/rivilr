@@ -17,18 +17,18 @@ test("project identifiers must be UUIDs", () => {
   assert.equal(isUuid(null), false);
 });
 
-test("database migration enables RLS and tenant-scoped policies", async () => {
-  const sql = await readFile(new URL("../supabase/migrations/202612280001_phase1_identity_workspaces.sql", import.meta.url), "utf8");
-  for (const token of ["enable row level security", "auth.uid()", "org_memberships", "projects", "handle_new_user", "audit_events", "is_org_member"]) {
+test("Neon migration defines Firebase-linked tenant and project tables", async () => {
+  const sql = await readFile(new URL("../neon/migrations/202612280001_phase1_identity_workspaces.sql", import.meta.url), "utf8");
+  for (const token of ["create table if not exists public.users", "organisations", "org_memberships", "projects", "audit_events", "created_by text references public.users(id)"]) {
     assert.ok(sql.toLowerCase().includes(token.toLowerCase()), "Missing migration contract: " + token);
   }
-  assert.match(sql, /create policy projects_delete_owner/);
-  assert.match(sql, /grant update \(name,description,status\) on public.projects to authenticated/);
+  assert.match(sql, /create index if not exists projects_org_updated_idx/);
 });
 
-test("project API uses authenticated server-side Supabase client", async () => {
+test("project API uses verified Firebase session and membership-scoped SQL", async () => {
   const route = await readFile(new URL("../src/app/api/projects/route.ts", import.meta.url), "utf8");
-  assert.match(route, /supabase\.auth\.getUser\(\)/);
+  assert.match(route, /getCurrentUser\(\)/);
+  assert.match(route, /JOIN org_memberships/);
   assert.match(route, /parseProjectInput/);
   assert.match(route, /organisation_id/);
 });
@@ -37,5 +37,13 @@ test("middleware protects workspace and project API routes", async () => {
   const middleware = await readFile(new URL("../middleware.ts", import.meta.url), "utf8");
   assert.match(middleware, /workspace\/:path\*/);
   assert.match(middleware, /api\/projects\/:path\*/);
-  assert.match(middleware, /supabase\.auth\.getUser\(\)/);
+  assert.match(middleware, /SESSION_COOKIE/);
+});
+
+test("Firebase session endpoint provisions an organisation and issues an HTTP-only cookie", async () => {
+  const route = await readFile(new URL("../src/app/api/auth/session/route.ts", import.meta.url), "utf8");
+  assert.match(route, /verifyIdToken/);
+  assert.match(route, /createSessionCookie/);
+  assert.match(route, /httpOnly: true/);
+  assert.match(route, /org_memberships/);
 });

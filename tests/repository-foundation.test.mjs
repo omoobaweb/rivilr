@@ -10,6 +10,10 @@ test("package exposes the required quality gates", async () => {
   assert.equal(pkg.scripts.typecheck, "tsc --noEmit");
   assert.equal(pkg.scripts.test, "node --test");
   assert.equal(pkg.scripts.build, "next build");
+  assert.ok(pkg.dependencies.firebase);
+  assert.ok(pkg.dependencies["firebase-admin"]);
+  assert.ok(pkg.dependencies["@neondatabase/serverless"]);
+  assert.equal(pkg.dependencies["@supabase/supabase-js"], undefined);
 });
 
 test("CI runs every required quality gate", async () => {
@@ -19,13 +23,14 @@ test("CI runs every required quality gate", async () => {
   }
 });
 
-test("environment template contains placeholders, not credentials", async () => {
+test("environment template contains Firebase and Neon placeholders, not credentials", async () => {
   const template = await readFile(new URL("../.env.example", import.meta.url), "utf8");
-  for (const key of ["NEXT_PUBLIC_APP_URL", "DATABASE_URL", "GEMINI_API_KEY"]) {
+  for (const key of ["NEXT_PUBLIC_APP_URL", "DATABASE_URL", "GEMINI_API_KEY", "NEXT_PUBLIC_FIREBASE_API_KEY", "FIREBASE_PRIVATE_KEY"]) {
     assert.match(template, new RegExp("^" + key + "=.*$", "m"));
   }
   assert.doesNotMatch(template, /AIza[\w-]{20,}|sk-[\w-]{20,}/);
   assert.ok(!/^DATABASE_URL=.+$/m.test(template));
+  assert.ok(!/^FIREBASE_PRIVATE_KEY=.+$/m.test(template));
   assert.ok(!/^GEMINI_API_KEY=.+$/m.test(template));
 });
 

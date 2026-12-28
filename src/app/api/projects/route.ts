@@ -1,36 +1,39 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getCurrentUser } from "@/lib/auth/session";
+import { getDb, isDatabaseConfigured } from "@/lib/neon";
 import { isUuid, parseProjectInput } from "@/lib/projects/validation.mjs";
 
+export const runtime = "nodejs";
+
 export async function GET(request: Request) {
-  if (!isSupabaseConfigured()) return NextResponse.json({ error: "Workspace services are not configured.", code: "CONFIGURATION_REQUIRED" }, { status: 503 });
-  const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  if (!isDatabaseConfigured()) return NextResponse.json({ error: "Neon database is not configured.", code: "CONFIGURATION_REQUIRED" }, { status: 503 });
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   const organisationId = new URL(request.url).searchParams.get("organisation_id");
   if (!isUuid(organisationId)) return NextResponse.json({ error: "A valid organisation is required." }, { status: 400 });
-  const { data, error } = await supabase.from("projects")
-    .select("id, organisation_id, name, description, status, created_at, updated_at")
-    .eq("organisation_id", organisationId).order("updated_at", { ascending: false });
-  if (error) return NextResponse.json({ error: "Unable to load projects.", code: "PROJECT_QUERY_FAILED" }, { status: 500 });
-  return NextResponse.json({ projects: data ?? [] });
+  const sql = getDb();
+  const projects = await sql`SELECT p.id, p.organisation_id, p.name, p.description, p.status, p.created_at, p.updated_at
+    FROM projects p JOIN org_memberships m ON m.organisation_id = p.organisation_id
+    WHERE p.organisation_id = ${organisationId} AND m.user_id = ${user.id} AND m.status = 'active'
+    ORDER BY p.updated_at DESC`;
+  return NextResponse.json({ projects });
 }
 
 export async function POST(request: Request) {
-  if (!isSupabaseConfigured()) return NextResponse.json({ error: "Workspace services are not configured.", code: "CONFIGURATION_REQUIRED" }, { status: 503 });
-  const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  if (!isDatabaseConfigured()) return NextResponse.json({ error: "Neon database is not configured.", code: "CONFIGURATION_REQUIRED" }, { status: 503 });
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 }); }
   const parsed = parseProjectInput(body);
   const organisationId = body && typeof body === "object" && "organisation_id" in body ? (body as { organisation_id?: unknown }).organisation_id : null;
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
   if (!isUuid(organisationId)) return NextResponse.json({ error: "A valid organisation is required." }, { status: 400 });
-  const { data, error } = await supabase.from("projects").insert({
-    organisation_id: organisationId, name: parsed.data.name, description: parsed.data.description, created_by: user.id,
-  }).select("id, organisation_id, name, description, status, created_at, updated_at").single();
-  if (error) return NextResponse.json({ error: error.code === "42501" ? "You do not have permission to create projects in this organisation." : "Unable to create project." }, { status: error.code === "42501" ? 403 : 500 });
-  return NextResponse.json({ project: data }, { status: 201 });
+  const sql = getDb();
+  const rows = await sql`INSERT INTO projects (organisation_id, name, description, created_by)
+    SELECT ${organisationId}, ${parsed.data.name}, ${parsed.data.description}, ${user.id}
+    WHERE EXISTS (SELECT 1 FROM org_memberships WHERE organisation_id = ${organisationId} AND user_id = ${user.id} AND status = 'active')
+    RETURNING id, organisation_id, name, description, status, created_at, updated_at`;
+  if (!rows.length) return NextResponse.json({ error: "You do not have permission to create projects in this organisation." }, { status: 403 });
+  return NextResponse.json({ project: rows[0] }, { status: 201 });
 }

@@ -3,7 +3,8 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { getFirebaseAuth } from "@/lib/firebase/client";
+import { signOut as firebaseSignOut } from "firebase/auth";
 
 type Project = { id: string; organisation_id: string; name: string; description: string | null; status: "active" | "archived"; created_at: string; updated_at: string };
 
@@ -48,7 +49,9 @@ export function WorkspaceClient({ organisationId, organisationName, role, email,
   }
 
   async function signOut() {
-    const supabase = createClient(); await supabase.auth.signOut(); router.replace("/login"); router.refresh();
+    await fetch("/api/auth/session", { method: "DELETE" });
+    try { await firebaseSignOut(getFirebaseAuth()); } catch { /* The server session is already cleared. */ }
+    router.replace("/login"); router.refresh();
   }
 
   return <main className="workspace-shell">
@@ -77,7 +80,7 @@ export function WorkspaceClient({ organisationId, organisationName, role, email,
             {role === "owner" && <button className="danger-action" onClick={() => void deleteProject(project)}>Delete</button>}
           </div>
         </article>)}</div>}
-      <p className="workspace-footnote">Project access is enforced by organisation membership policies on the database, not by the interface alone.</p>
+      <p className="workspace-footnote">Project permissions are verified by server-side organisation membership checks on every request.</p>
     </section>
   </main>;
 }

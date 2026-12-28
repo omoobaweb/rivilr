@@ -7,7 +7,7 @@ RIVILR is an AI-powered data intelligence workspace bringing together survey cre
 
 ## Current status
 
-Phase 1 introduces Supabase-backed authentication and a persistent organisation/project workspace. The first-time setup screen appears until the Supabase public URL/key and database migration are configured. The former dashboard prototype is retained at /prototype and must not be treated as live data.
+Phase 1 introduces Firebase Authentication and a Neon PostgreSQL-backed organisation/project workspace. Configure the Firebase web app, Firebase Admin service account and Neon database, then apply the Phase 1 SQL migration before live account and workspace flows can run. The former dashboard prototype is retained at /prototype and must not be treated as live data.
 
 ## Development
 
@@ -23,7 +23,7 @@ Phase 1 introduces Supabase-backed authentication and a persistent organisation/
 
 ## Environment
 
-Copy .env.example to .env.local. Configure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY from your Supabase project. Never expose a service-role key to browser code or commit credentials.
+Copy .env.example to .env.local. Configure the Firebase web app settings, server-only Firebase Admin service-account values and Neon DATABASE_URL. Never expose service-account credentials or the Neon connection string to browser code or commit secrets.
 
 ## Documentation
 

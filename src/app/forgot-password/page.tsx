@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { AuthForm } from "@/components/auth-form";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { isDatabaseConfigured } from "@/lib/neon";
 import { redirect } from "next/navigation";
 
 export default function ForgotPasswordPage() {
-  if (!isSupabaseConfigured()) redirect("/setup");
+  if (!isFirebaseConfigured() || !isDatabaseConfigured()) redirect("/setup");
   return <main className="auth-shell"><section className="auth-card">
     <Link className="auth-brand" href="/">rivilr<span>.</span></Link>
     <div className="auth-eyebrow">ACCOUNT RECOVERY</div><h1>Reset your password</h1>
