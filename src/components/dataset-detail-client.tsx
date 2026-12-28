@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { DatasetAnalysisClient } from "@/components/dataset-analysis-client";
+import { AIAnalystClient } from "@/components/ai-analyst-client";
 type Column = { id: string; ordinal: number; source_name: string; display_name: string; inferred_type: string; profile: Record<string, unknown> };
 type Dataset = { id: string; project_id: string; name: string; source_filename: string; source_size_bytes: number; source_sha256: string; version_id: string; version_number: number; row_count: number; column_count: number; profile: { missingCells: number; missingPercent: number; duplicateRows: number; columns: Array<Record<string, unknown>> } };
 type PageRows = { row_index: number; row_data: Record<string, string> };
@@ -21,6 +22,7 @@ export function DatasetDetailClient({ dataset, columns, projectName }: { dataset
  <div className="phase2-profile-grid">{columns.map(column=>{const item=column.profile??{};return <article className="phase2-profile-card" key={column.id}><div className="phase2-profile-heading"><h3>{column.display_name}</h3><span>{column.inferred_type}</span></div><div className="phase2-profile-stats"><div><strong>{Number(item.missingCount??0).toLocaleString()}</strong><small>Missing</small></div><div><strong>{Number(item.uniqueCount??0).toLocaleString()}</strong><small>Unique</small></div><div><strong>{Number(item.missingPercent??0)}%</strong><small>Missing rate</small></div></div>
  {column.inferred_type==="number"?<p className="phase2-profile-summary">Min {String(item.min??"—")} · Mean {String(item.mean??"—")} · Max {String(item.max??"—")}</p>:<div className="phase2-values">{Array.isArray(item.topValues)?item.topValues.slice(0,4).map((entry,index)=><span key={index}>{String((entry as {value?:unknown}).value??"")} <b>{String((entry as {count?:unknown}).count??"")}</b></span>):Array.isArray(item.sampleValues)?item.sampleValues.slice(0,4).map((entry,index)=><span key={index}>{String(entry)}</span>):<span>No values</span>}</div>}</article>;})}</div></section>
  <DatasetAnalysisClient datasetId={dataset.id} columns={columns.map(({id,display_name,inferred_type})=>({id,display_name,inferred_type}))}/>
+ <AIAnalystClient datasetId={dataset.id}/>
  <section className="phase2-panel"><div className="phase2-table-heading"><div><span className="auth-eyebrow">SOURCE DATA</span><h2>Explore rows</h2><p>Search, sort and page through stored records. The original file is not modified.</p></div><input aria-label="Search dataset" placeholder="Search all columns…" value={search} onChange={event=>{setSearch(event.target.value);setPage(1);}}/></div>
  {sortedLabel&&<p className="phase2-sort-note">Sorted by {sortedLabel} ({direction}).</p>}{error&&<p className="workspace-alert error" role="alert">{error}</p>}
  <div className="phase2-table-scroll"><table className="phase2-data-table"><thead><tr><th>#</th>{columns.map(column=><th key={column.id}><button onClick={()=>toggleSort(column.id)}>{column.display_name}{sort===column.id?(direction==="asc"?" ↑":" ↓"):" ↕"}</button></th>)}</tr></thead>

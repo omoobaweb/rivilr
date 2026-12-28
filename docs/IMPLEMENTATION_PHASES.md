@@ -166,6 +166,20 @@
 - Structured tool orchestration and follow-up context.
 - Evidence trace linking explanations to saved analysis results.
 
+### Initial delivered slice
+- Dataset-scoped, text-based AI Analyst with one-question investigations.
+- Gemini planner maps requests to the existing Phase 3 deterministic method catalogue.
+- Server-side schema/method validation and deterministic execution; LLM does not calculate statistics.
+- Ambiguous requests can return a clarification.
+- Explanations are grounded in a persisted evidence snapshot, dataset version, engine version and warnings.
+- Organisation-scoped investigation history and audit events.
+
+### Deferred within Phase 5
+- Multi-turn conversation state and follow-up context.
+- Broader profile/filter/chart tools, saved analysis references and chart tool orchestration.
+- Explicit prompt-injection evaluation suite and deeper evidence validation.
+- Streaming and durable asynchronous orchestration.
+
 ### Exit gate
 - Supported prompts trigger the correct deterministic tool.
 - Ambiguous prompts request clarification.
