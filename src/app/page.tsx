@@ -1,10 +1,12 @@
 import { redirect } from "next/navigation";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { createClient } from "@/lib/supabase/server";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { isDatabaseConfigured } from "@/lib/neon";
+import { getCurrentUser } from "@/lib/auth/session";
+
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  if (!isSupabaseConfigured()) redirect("/setup");
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  if (!isFirebaseConfigured() || !isDatabaseConfigured()) redirect("/setup");
+  const user = await getCurrentUser();
   redirect(user ? "/workspace" : "/login");
 }
