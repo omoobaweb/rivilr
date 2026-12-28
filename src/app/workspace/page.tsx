@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { WorkspaceClient } from "@/components/workspace-client";
@@ -20,7 +21,7 @@ export default async function WorkspacePage() {
     .limit(1);
 
   if (membershipError || !memberships?.length) {
-    return <main className="setup-shell"><div className="setup-card"><a className="auth-brand" href="/">rivilr<span>.</span></a><h1>Your organisation is not ready</h1><p>We could not find an active organisation membership for this account. Confirm that the Phase 1 database migration has been applied, then contact the workspace owner if the issue continues.</p></div></main>;
+    return <main className="setup-shell"><div className="setup-card"><Link className="auth-brand" href="/">rivilr<span>.</span></Link><h1>Your organisation is not ready</h1><p>We could not find an active organisation membership for this account. Confirm that the Phase 1 database migration has been applied, then contact the workspace owner if the issue continues.</p></div></main>;
   }
 
   const membership = memberships[0];
@@ -30,11 +31,7 @@ export default async function WorkspacePage() {
     .eq("organisation_id", membership.organisation_id)
     .order("updated_at", { ascending: false });
 
-  return <WorkspaceClient
-    organisationId={membership.organisation_id}
-    organisationName={organisation?.name ?? "My organisation"}
-    role={membership.role}
-    email={user.email ?? ""}
-    initialProjects={projects ?? []}
-  />;
+  return <WorkspaceClient organisationId={membership.organisation_id}
+    organisationName={organisation?.name ?? "My organisation"} role={membership.role}
+    email={user.email ?? ""} initialProjects={projects ?? []} />;
 }

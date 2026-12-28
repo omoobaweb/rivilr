@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -51,7 +52,7 @@ export function WorkspaceClient({ organisationId, organisationName, role, email,
   }
 
   return <main className="workspace-shell">
-    <header className="workspace-topbar"><a className="auth-brand" href="/">rivilr<span>.</span></a><div className="workspace-user"><span>{email}</span><button onClick={signOut}>Sign out</button></div></header>
+    <header className="workspace-topbar"><Link className="auth-brand" href="/">rivilr<span>.</span></Link><div className="workspace-user"><span>{email}</span><button onClick={signOut}>Sign out</button></div></header>
     <section className="workspace-content">
       <div className="workspace-heading"><div><div className="auth-eyebrow">YOUR WORKSPACE</div><h1>{organisationName}</h1><p>Manage your research projects and invite your work to take shape.</p></div><span className="role-pill">{role}</span></div>
       {error && <p className="workspace-alert error" role="alert">{error}</p>}
