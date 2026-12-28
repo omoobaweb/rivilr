@@ -19,7 +19,7 @@ test("project identifiers must be UUIDs", () => {
 
 test("Neon migration defines Firebase-linked tenant and project tables", async () => {
   const sql = await readFile(new URL("../neon/migrations/202612280001_phase1_identity_workspaces.sql", import.meta.url), "utf8");
-  for (const token of ["create table if not exists public.users", "organisations", "org_memberships", "projects", "audit_events", "created_by text references public.users(id)"]) {
+  for (const token of ["create table if not exists public.users", "organisations", "org_memberships", "projects", "audit_events", "created_by text not null references public.users(id)"]) {
     assert.ok(sql.toLowerCase().includes(token.toLowerCase()), "Missing migration contract: " + token);
   }
   assert.match(sql, /create index if not exists projects_org_updated_idx/);

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getFirebaseAdminAuth } from "@/lib/firebase/admin";
+import type { DecodedIdToken } from "firebase-admin/auth";
 import { getDb } from "@/lib/neon";
 import { SESSION_COOKIE, getSessionDuration } from "@/lib/auth/session";
 
@@ -13,7 +14,7 @@ export async function POST(request: Request) {
   catch { return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 }); }
   if (typeof body.idToken !== "string" || !body.idToken) return NextResponse.json({ error: "A Firebase ID token is required." }, { status: 400 });
 
-  let decoded: Awaited<ReturnType<ReturnType<typeof getFirebaseAdminAuth>["verifyIdToken"]>>;
+  let decoded: DecodedIdToken;
   let sessionCookie: string;
   const expiresIn = getSessionDuration();
   try {
