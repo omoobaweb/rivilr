@@ -75,6 +75,7 @@ export function WorkspaceClient({ organisationId, organisationName, role, email,
           <h3>{project.name}</h3><p>{project.description || "No description added."}</p>
           <div className="project-card-meta">Updated {new Date(project.updated_at).toLocaleDateString()}</div>
           <div className="project-card-actions">
+            <Link className="project-open-link" href={"/workspace/projects/" + project.id}>Open datasets</Link>
             <button onClick={() => { const next = window.prompt("Rename project", project.name); if (next?.trim()) void updateProject(project, { name: next }); }}>Rename</button>
             <button onClick={() => void updateProject(project, { status: project.status === "active" ? "archived" : "active" })}>{project.status === "active" ? "Archive" : "Restore"}</button>
             {role === "owner" && <button className="danger-action" onClick={() => void deleteProject(project)}>Delete</button>}
