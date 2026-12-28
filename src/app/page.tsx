@@ -197,16 +197,16 @@ export default function Home() {
           </section>
 
           <section className="metrics-grid">
-            <Metric icon={<FileSpreadsheet size={17}/>} label="Total responses" value={rows.length.toLocaleString()} change="+12.8%" note="vs. last month" tone="blue"/>
-            <Metric icon={<FilePlus2 size={17}/>} label="Imported rows" value={rows.length.toLocaleString()} change="—" note="current browser session" tone="violet"/>
-            <Metric icon={<Database size={17}/>} label="Variables" value={columns.length.toLocaleString()} change="—" note="in current dataset" tone="mint"/>
-            <Metric icon={<Gauge size={17}/>} label="Numeric fields" value={numericColumns.length.toLocaleString()} change="—" note="detected in current dataset" tone="orange"/>
+            <Metric icon={<FileSpreadsheet size={17}/>} label="Dataset rows" value={rows.length.toLocaleString()} change="—" note="current browser session" tone="blue"/>
+            <Metric icon={<FilePlus2 size={17}/>} label="Variables" value={columns.length.toLocaleString()} change="—" note="in current dataset" tone="violet"/>
+            <Metric icon={<Database size={17}/>} label="Numeric fields" value={numericColumns.length.toLocaleString()} change="—" note="detected in current dataset" tone="mint"/>
+            <Metric icon={<Gauge size={17}/>} label="File status" value={rows.length ? "Ready" : "Empty"} change="—" note="current browser session" tone="orange"/>
           </section>
 
           <section className="content-grid">
             <div className="panel chart-panel">
-              <div className="panel-heading"><div><div className="panel-kicker">WORKSPACE ACTIVITY</div><h2>Response overview</h2><p>Response collection across your projects</p></div><button className="select-pill">Last 8 months <ChevronDown size={14}/></button></div>
-              <div className="chart-legend"><span><i className="legend-dot"/> Responses</span><span className="chart-total">{rows.length.toLocaleString()} <small>imported rows</small></span></div>
+              <div className="panel-heading"><div><div className="panel-kicker">DATASET OVERVIEW</div><h2>Imported dataset</h2><p>Rows and variables in your current browser session</p></div><span className="select-pill">Current dataset</span></div>
+              <div className="chart-legend"><span><i className="legend-dot"/> Dataset rows</span><span className="chart-total">{rows.length.toLocaleString()} <small>imported rows</small></span></div>
               <div className="chart-wrap">{chartData.length ? <ResponsiveContainer width="100%" height="100%"><AreaChart data={chartData} margin={{ top: 12, right: 8, left: -20, bottom: 0 }}><CartesianGrid stroke="#EEF0F5" vertical={false}/><XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#98A0B2", fontSize: 11 }}/><YAxis axisLine={false} tickLine={false} tick={{ fill: "#98A0B2", fontSize: 11 }}/><Tooltip/><Area type="monotone" dataKey="responses" stroke="#5969D9" strokeWidth={2.5} fill="#5969D922"/></AreaChart></ResponsiveContainer> : <div className="empty-analysis">Import a dataset to see activity based on your own data. Historical response analytics will appear when response collection is connected.</div>}</div>
             </div>
             <div className="panel activity-panel">
