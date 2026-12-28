@@ -30,9 +30,15 @@ export async function PATCH(request: Request, context: Context) {
   }
   if (name === null && status === null) return NextResponse.json({ error: "No valid changes supplied." }, { status: 400 });
   const sql = getDb();
-  const rows = await sql`UPDATE projects p SET name = COALESCE(${name}, p.name), description = COALESCE(${description}, p.description), status = COALESCE(${status}, p.status), updated_at = now()
-    WHERE p.id = ${projectId} AND EXISTS (SELECT 1 FROM org_memberships m WHERE m.organisation_id = p.organisation_id AND m.user_id = ${user.id} AND m.status = 'active')
-    RETURNING p.id, p.organisation_id, p.name, p.description, p.status, p.created_at, p.updated_at`;
+  const rows = await sql`WITH updated AS (
+      UPDATE projects p SET name = COALESCE(${name}, p.name), description = COALESCE(${description}, p.description), status = COALESCE(${status}, p.status), updated_at = now()
+      WHERE p.id = ${projectId} AND EXISTS (SELECT 1 FROM org_memberships m WHERE m.organisation_id = p.organisation_id AND m.user_id = ${user.id} AND m.status = 'active')
+      RETURNING p.id, p.organisation_id, p.name, p.description, p.status, p.created_at, p.updated_at
+    ), audit AS (
+      INSERT INTO audit_events (organisation_id, actor_id, action, resource_type, resource_id, metadata)
+      SELECT organisation_id, ${user.id}, 'project.updated', 'project', id, jsonb_build_object('name', name, 'status', status) FROM updated
+    )
+    SELECT id, organisation_id, name, description, status, created_at, updated_at FROM updated`;
   if (!rows.length) return NextResponse.json({ error: "Project not found or you do not have access." }, { status: 404 });
   return NextResponse.json({ project: rows[0] });
 }
@@ -44,9 +50,15 @@ export async function DELETE(_request: Request, context: Context) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   const sql = getDb();
-  const rows = await sql`DELETE FROM projects p USING org_memberships m
-    WHERE p.id = ${projectId} AND m.organisation_id = p.organisation_id AND m.user_id = ${user.id} AND m.role = 'owner' AND m.status = 'active'
-    RETURNING p.id`;
+  const rows = await sql`WITH deleted AS (
+      DELETE FROM projects p USING org_memberships m
+      WHERE p.id = ${projectId} AND m.organisation_id = p.organisation_id AND m.user_id = ${user.id} AND m.role = 'owner' AND m.status = 'active'
+      RETURNING p.id, p.organisation_id, p.name
+    ), audit AS (
+      INSERT INTO audit_events (organisation_id, actor_id, action, resource_type, resource_id, metadata)
+      SELECT organisation_id, ${user.id}, 'project.deleted', 'project', id, jsonb_build_object('name', name) FROM deleted
+    )
+    SELECT id FROM deleted`;
   if (!rows.length) return NextResponse.json({ error: "Project not found or owner permission required." }, { status: 404 });
   return NextResponse.json({ deleted: true });
 }

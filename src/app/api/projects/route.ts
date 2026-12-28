@@ -30,10 +30,16 @@ export async function POST(request: Request) {
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
   if (!isUuid(organisationId)) return NextResponse.json({ error: "A valid organisation is required." }, { status: 400 });
   const sql = getDb();
-  const rows = await sql`INSERT INTO projects (organisation_id, name, description, created_by)
-    SELECT ${organisationId}, ${parsed.data.name}, ${parsed.data.description}, ${user.id}
-    WHERE EXISTS (SELECT 1 FROM org_memberships WHERE organisation_id = ${organisationId} AND user_id = ${user.id} AND status = 'active')
-    RETURNING id, organisation_id, name, description, status, created_at, updated_at`;
+  const rows = await sql`WITH created AS (
+      INSERT INTO projects (organisation_id, name, description, created_by)
+      SELECT ${organisationId}, ${parsed.data.name}, ${parsed.data.description}, ${user.id}
+      WHERE EXISTS (SELECT 1 FROM org_memberships WHERE organisation_id = ${organisationId} AND user_id = ${user.id} AND status = 'active')
+      RETURNING id, organisation_id, name, description, status, created_at, updated_at, created_by
+    ), audit AS (
+      INSERT INTO audit_events (organisation_id, actor_id, action, resource_type, resource_id, metadata)
+      SELECT organisation_id, created_by, 'project.created', 'project', id, jsonb_build_object('name', name) FROM created
+    )
+    SELECT id, organisation_id, name, description, status, created_at, updated_at FROM created`;
   if (!rows.length) return NextResponse.json({ error: "You do not have permission to create projects in this organisation." }, { status: 403 });
   return NextResponse.json({ project: rows[0] }, { status: 201 });
 }
