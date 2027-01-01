@@ -24,7 +24,7 @@ test("route sanitization removes query strings and opaque identifiers", () => {
 
 test("unsafe values and excessive numeric values are bounded", () => {
   const record = buildLogRecord("error", "dependency.failed", {
-    code: "db_error\npostgresql://user:password@host/db", status: 999999, durationMs: -5
+    code: "db_error\npostgresql://user:password@host/db", status: 999999999, durationMs: -5
   });
   assert.equal(record.code.includes("\n"), false);
   assert.equal(record.code.includes("postgresql://"), false);
