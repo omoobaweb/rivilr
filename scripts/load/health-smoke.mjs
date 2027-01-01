@@ -28,11 +28,11 @@ export function percentile(values, percentileValue) {
   return Number(sorted[index].toFixed(2));
 }
 
-export async function runHealthLoad({ baseUrl, iterations = 20, concurrency = 2, timeoutMs = 5000, fetchImpl = fetch }) {
+export async function runHealthLoad({ baseUrl, allowedHosts = [], iterations = 20, concurrency = 2, timeoutMs = 5000, fetchImpl = fetch }) {
   if (!Number.isInteger(iterations) || iterations < 1 || iterations > 10000) throw new Error("iterations must be an integer from 1 to 10000.");
   if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 25) throw new Error("concurrency must be an integer from 1 to 25.");
   if (!Number.isInteger(timeoutMs) || timeoutMs < 250 || timeoutMs > 30000) throw new Error("timeoutMs must be an integer from 250 to 30000.");
-  const origin = baseUrl instanceof URL ? baseUrl : validateLoadTestTarget(baseUrl);
+  const origin = validateLoadTestTarget(baseUrl instanceof URL ? baseUrl.href : baseUrl, allowedHosts);
   const results = [];
   for (const endpoint of DEFAULT_ENDPOINTS) {
     const samples = [];
