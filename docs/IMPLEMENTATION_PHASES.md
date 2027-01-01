@@ -411,3 +411,25 @@ Phases 3 and 4 can proceed in parallel once Phase 2's dataset contracts are stab
 - Assign primary and backup incident owners and approved escalation channels.
 - Verify production logs contain no tokens, cookies, connection strings, emails, request bodies or survey answers.
 - Complete database-outage and failed-deployment tabletop exercises and record acknowledgement/recovery times.
+
+
+## Phase 9.4 — Load and resilience testing
+
+**Goal:** Establish safe, repeatable baseline measurements without exposing production systems or customer data.
+
+### Delivered implementation slice
+
+- Added a bounded, read-only health smoke harness for liveness and readiness endpoints, reporting p50/p95/max latency, status counts and failures.
+- Blocks the known production hostname and requires localhost, a recognisable non-production hostname or an exact host allowlist.
+- Limits requests, concurrency and timeout; sends GET only and does not authenticate or mutate business data.
+- Added automated tests for target safety, bounds, latency summaries and read-only request behaviour.
+- Added a runbook describing staging execution, evidence capture and the remaining representative workload/dependency-degradation tests.
+
+**Not yet proven:** No staging test was run by this change. It does not establish capacity for uploads, analysis, surveys, AI or visualisations, nor does it set production SLOs.
+
+### Exit gate
+
+- Run the harness against a dedicated staging deployment and retain its report with commit/deployment identifiers.
+- Run representative authenticated workloads on disposable data and a disposable Neon branch.
+- Exercise dependency degradation and recovery without production impact or data corruption.
+- Agree measured concurrency, latency/error budgets, quotas and alert thresholds before pilot expansion.
