@@ -26,6 +26,18 @@ test("tenant integrity migration binds tenant-owned records to their actual pare
   assert.match(dashboardRoute, /dataset_dashboard_items\(dashboard_id,visualisation_id,dataset_id,position\)/);
 });
 
+test("nested dataset relationships are bound to one dataset", async () => {
+  const migration = await read("../neon/migrations/202701010009_tenant_child_relationships.sql");
+  for (const constraint of [
+    "dataset_import_jobs_tenant_dataset_fk",
+    "dataset_version_columns_version_dataset_fk",
+    "dataset_version_columns_column_dataset_fk"
+  ]) assert.ok(migration.includes(constraint), "missing nested relationship constraint " + constraint);
+  assert.match(migration, /dv\.dataset_id <> dc\.dataset_id/);
+  const uploadRoute = await read("../src/app/api/projects/[projectId]/datasets/route.ts");
+  assert.match(uploadRoute, /dataset_version_columns \(dataset_id, dataset_version_id, dataset_column_id, inferred_type, profile\)/);
+});
+
 test("dataset API reads and mutations require active organisation membership", async () => {
   const paths = [
     "../src/app/api/datasets/[datasetId]/route.ts",
