@@ -1,6 +1,6 @@
 # Tenant isolation: Neon validation runbook
 
-Migration 008 is merged, but it has **not** been applied to any Neon branch. Validate it on a disposable/non-production Neon branch before production.
+Migrations 008 and 009 are merged as application changes, but neither has **been applied** to any Neon branch. Validate it on a disposable/non-production Neon branch before production.
 
 ## 1. Create a safe test branch
 
@@ -12,16 +12,18 @@ Open the Neon SQL Editor for the test branch and run:
 
 `neon/diagnostics/tenant_isolation_preflight.sql`
 
-All nine `mismatch_count` values must be zero. If any value is non-zero, stop. Inspect and remediate the affected records deliberately; do not change tenant IDs merely to make the migration pass.
+All eleven `mismatch_count` values must be zero. If any value is non-zero, stop. Inspect and remediate the affected records deliberately; do not change tenant IDs merely to make the migration pass.
 
-## 3. Apply migration 008
+## 3. Apply migrations 008 and 009
 
-Run `neon/migrations/202701010008_tenant_isolation_constraints.sql` in the test branch. The migration includes its own preflight and will raise an exception if it detects inconsistent existing ownership.
+Run `neon/migrations/202701010008_tenant_isolation_constraints.sql`, then `neon/migrations/202701010009_tenant_child_relationships.sql` in the test branch. Both migrations include preflight checks and stop if they detect inconsistent existing ownership or cross-dataset references.
 
 ## 4. Verify constraints
 
 Run `neon/diagnostics/tenant_isolation_verification.sql`. Expected results:
-- `missing_constraints = 0`
+- `missing_constraints = 0` (all thirteen required foreign keys)
+- `version_columns_missing_dataset_id = 0`
+- `version_columns_linking_different_datasets = 0`
 - `dashboard_items_missing_dataset_id = 0`
 - `dashboard_items_linking_different_datasets = 0`
 
