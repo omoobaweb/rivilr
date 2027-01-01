@@ -1,6 +1,6 @@
 # RIVILR — Launch-readiness assessment and execution gates
 
-**Status:** Active evidence register; tenant-integrity implementation is in review and requires a Neon migration plus runtime verification.  
+**Status:** Active evidence register; tenant-integrity migrations have reportedly been applied by the operator, but database-backed and authenticated runtime verification is still outstanding. An opt-in Neon integration test has been added.  
 **Baseline:** Phase 8 merged; this document does not certify production readiness.  
 **Purpose:** Turn the remaining Phase 8 launch gates into verifiable work with explicit owners, evidence and release criteria.
 
@@ -8,7 +8,7 @@
 
 Phase 8 introduced security headers, request correlation IDs, health endpoints and shared PostgreSQL-backed rate limits. The following are not proven by that implementation alone:
 
-- Full tenant isolation across every API, database query, export and public resource. A database-level integrity slice is proposed in migration 008; it does not yet prove runtime authorisation.
+- Full tenant isolation across every API, database query, export and public resource. Migrations 008–009 add database-level integrity constraints, but they do not prove runtime authorisation. An opt-in Neon integration test now checks selected cross-tenant writes and the active-membership predicate; authenticated HTTP end-to-end coverage remains open.
 - Independent security assessment and remediation of findings.
 - Backup integrity and successful restore to a separate target.
 - Production monitoring, actionable alerts and incident ownership.
@@ -177,7 +177,7 @@ The release record must include:
 
 ## Immediate execution order
 
-1. Review and apply tenant-integrity migration 008 in a non-production Neon branch; complete the route inventory and two-organisation integration tests.
+1. Run the new opt-in database integration test against a disposable Neon branch with migrations 001–009 applied; complete the route inventory and authenticated two-organisation HTTP tests.
 2. Conduct the independent security review and remediate critical/high findings.
 3. Run a Neon restore drill in an isolated environment.
 4. Establish production alerts and incident runbooks.

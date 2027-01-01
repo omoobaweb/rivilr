@@ -11,3 +11,4 @@
 - [Phase 6 — Visualisation Studio and dashboards](./phase-6/README.md)
 - [Phase 7 — Voice Analyst and evidence-backed reports](./phase-7/README.md)
 - [Phase 8 — Production hardening and controlled launch](./phase-8/README.md)
+- [Phase 9.1 — Tenant isolation verification](./phase-9/README.md)
