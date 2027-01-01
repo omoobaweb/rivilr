@@ -42,3 +42,9 @@ The test performs inserts and cleanup. It must never be pointed at production or
 - Record the route/resource authorisation matrix and have an independent reviewer inspect the result.
 
 **Completion rule:** Phase 9.1 is not complete until the opt-in database test and the authenticated two-tenant HTTP suite pass in a non-production environment.
+
+## Phase 9.3 — Monitoring and incident response
+
+**Status:** Structured, privacy-safe request telemetry and readiness-failure events are implemented. Provider-side alert delivery, named incident owners and a live incident exercise remain outstanding.
+
+See [Monitoring and incident response runbook](./monitoring-and-incident-response.md).
