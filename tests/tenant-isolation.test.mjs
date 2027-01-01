@@ -65,7 +65,7 @@ test("project and survey management routes enforce active membership before tena
 test("public survey submission exposes only published survey version and binds response to its tenant", async () => {
   const source = await read("../src/app/api/public/surveys/[surveyId]/responses/route.ts");
   assert.match(source, /s\.published_version_id/);
-  assert.match(source, /s\.status\s*=\s*'published'/);
+  assert.match(source, /s\[0\]\.status!=="published"/);
   assert.match(source, /s\.organisation_id/);
   assert.match(source, /s\.project_id/);
   assert.match(source, /survey_responses/);
