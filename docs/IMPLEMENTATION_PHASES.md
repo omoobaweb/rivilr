@@ -389,3 +389,25 @@ Phases 3 and 4 can proceed in parallel once Phase 2's dataset contracts are stab
 - Verify a recent backup artifact and retain its checksum manifest in protected storage.
 - Restore it into a disposable Neon branch/database and complete the documented schema, row-count, source-byte, tenant-isolation and application smoke checks.
 - Record measured RPO/RTO, operator, commit and evidence location; obtain recovery-owner approval.
+
+
+## Phase 9.3 — Monitoring and incident response
+
+**Goal:** Make production failures traceable while preventing customer content and secrets from leaking into operational logs.
+
+### Delivered implementation slice
+
+- Added a structured JSON logger with an explicit operational-field allowlist, value bounds, route normalization and credential/token redaction.
+- Middleware emits API request completion events with request ID, method, sanitized route, status and duration; health liveness probes are excluded from routine request logs.
+- Readiness endpoint emits safe failure events for missing database configuration, Neon connectivity, rate-limit migration state and Firebase Admin configuration. Raw exception text and secrets are not logged.
+- Added unit tests for field allowlisting, query removal, opaque ID normalization, secret redaction and numeric bounds.
+- Added an operator runbook covering Vercel/Neon log inspection, alert policy, database/auth/AI/data-exposure/deployment incidents and acceptance checks.
+
+**Not yet proven:** External alert delivery, alert thresholds, on-call ownership, log-drain retention/access controls and incident exercises require operator configuration and evidence. No monitoring provider credentials or webhook destination are hardcoded.
+
+### Exit gate
+
+- Configure alerts and prove a test alert reaches an accountable owner.
+- Assign primary and backup incident owners and approved escalation channels.
+- Verify production logs contain no tokens, cookies, connection strings, emails, request bodies or survey answers.
+- Complete database-outage and failed-deployment tabletop exercises and record acknowledgement/recovery times.
