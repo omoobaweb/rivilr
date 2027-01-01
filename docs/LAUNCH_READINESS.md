@@ -195,3 +195,10 @@ The release record must include:
 **Delivered code:** API ingress events now include request ID, method and sanitized route; downstream status and latency must be measured using hosting-provider request telemetry. Readiness failures emit safe dependency codes. The structured logger uses an allowlist and excludes request/response content, query strings, credentials, cookies, email addresses and survey answers. See [Phase 9.3 runbook](./phase-9/monitoring-and-incident-response.md).
 
 **Still outstanding:** Configure and test Vercel/Neon alerts to an approved recipient, assign primary/backup incident owners, review log retention/drain access and complete tabletop exercises. Application log emission alone does not prove alert delivery or operational response.
+
+
+### 5. Load and resilience — implementation update
+
+**Delivered code:** A bounded read-only health smoke harness is available via `npm run load:health`. It blocks `rivilr.vercel.app`, limits request volume/concurrency/timeouts and reports latency/status summaries. See [Phase 9.4 runbook](./phase-9/load-and-resilience.md).
+
+**Still outstanding:** No staging run or representative business-endpoint benchmark has been executed. Authenticated upload, analysis, survey, AI and visualisation workloads, controlled dependency-degradation tests and measured capacity limits remain acceptance gates.
