@@ -1,10 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { logEvent } from "@/lib/observability/logger.mjs";
 
 const SESSION_COOKIE = "__session";
 
 // Middleware adds observability metadata and performs an inexpensive cookie-presence
 // redirect only. Protected handlers still verify Firebase sessions and tenant access.
 export function middleware(request: NextRequest) {
+  const startedAt = Date.now();
   const requestId = crypto.randomUUID();
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-request-id", requestId);
@@ -25,6 +27,11 @@ export function middleware(request: NextRequest) {
     response = NextResponse.next({ request: { headers: requestHeaders } });
   }
   response.headers.set("X-Request-Id", requestId);
+  if (pathname.startsWith("/api/") && !pathname.startsWith("/api/health/live")) {
+    logEvent(response.status >= 500 ? "error" : response.status >= 400 ? "warn" : "info", "request.completed", {
+      requestId, method: request.method, route: pathname, status: response.status, durationMs: Date.now() - startedAt
+    });
+  }
   return response;
 }
 
