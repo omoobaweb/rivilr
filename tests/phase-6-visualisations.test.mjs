@@ -14,17 +14,20 @@ test("Phase 6 visualisation API is organisation-scoped and uses real dataset row
   assert.match(route, /dataset_visualisations/);
   assert.match(route, /row_count > 25000/);
   assert.match(route, /new Set\(\["bar", "line", "pie", "scatter", "table"\]\)/);
-  assert.match(route, /GEMINI_API_KEY/);\n  assert.doesNotMatch(route, /NEXT_PUBLIC_GEMINI_API_KEY|JSON\\.stringify\\(storedRows/);\n  assert.match(route, /planChart\\(question, columns\\)/);
+  assert.match(route, /GEMINI_API_KEY/);
+  assert.doesNotMatch(route, /NEXT_PUBLIC_GEMINI_API_KEY|JSON\.stringify\(storedRows/);
+  assert.match(route, /planChart\(question, columns\)/);
 });
 
-test("Visualisation results validate axis types and cap returned data", async () => {
+test("Visualisation results validate axis types, cap returned data and allow editing", async () => {
   const route = await read("../src/app/api/datasets/[datasetId]/visualisations/route.ts");
   assert.match(route, /Scatter plots require two different numeric columns/);
   assert.match(route, /Sum and average require a numeric Y-axis column/);
   assert.match(route, /Math\.min\(30/);
   assert.match(route, /slice\(0, 500\)/);
   assert.match(route, /slice\(0, 100\)/);
-  assert.match(route, /stale:/);\n  assert.match(route, /export async function PUT/);
+  assert.match(route, /stale:/);
+  assert.match(route, /export async function PUT/);
 });
 
 test("Chart deletion and dashboard composition enforce dataset membership", async () => {
