@@ -117,6 +117,6 @@ test("Neon rejects cross-tenant writes and inactive membership cannot read proje
     } else if (organisationA || organisationB) {
       await sql`DELETE FROM organisations WHERE id = ${organisationA ?? organisationB}`;
     }
-    await sql`DELETE FROM users WHERE id = ANY(${[userA, userB]})`;
+    await sql`DELETE FROM users WHERE id = ANY(${[userA, userB]}::text[])`;
   }
 });
