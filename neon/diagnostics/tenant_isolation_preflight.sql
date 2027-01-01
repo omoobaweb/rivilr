@@ -55,6 +55,20 @@ left join public.projects p on p.id = j.project_id and p.organisation_id = j.org
 where p.id is null
 
 union all
+select 'import_jobs_referencing_wrong_tenant_dataset', count(*)::bigint
+from public.dataset_import_jobs j
+join public.datasets d on d.id = j.dataset_id
+where j.dataset_id is not null
+  and (j.organisation_id <> d.organisation_id or j.project_id <> d.project_id)
+
+union all
+select 'version_columns_linking_different_datasets', count(*)::bigint
+from public.dataset_version_columns dvc
+join public.dataset_versions dv on dv.id = dvc.dataset_version_id
+join public.dataset_columns dc on dc.id = dvc.dataset_column_id
+where dv.dataset_id <> dc.dataset_id
+
+union all
 select 'dashboard_items_linking_different_datasets', count(*)::bigint
 from public.dataset_dashboard_items i
 join public.dataset_dashboards b on b.id = i.dashboard_id
