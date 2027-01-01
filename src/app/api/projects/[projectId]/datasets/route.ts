@@ -75,8 +75,8 @@ export async function POST(request: Request, context: Context) {
         const columnId = randomUUID(); columnIds.push(columnId);
         await sql`INSERT INTO dataset_columns (id, dataset_id, column_key, ordinal, source_name, display_name)
           VALUES (${columnId}, ${datasetId}, ${"column_" + (index + 1)}, ${index}, ${parsed.headers[index]}, ${parsed.headers[index]})`;
-        await sql`INSERT INTO dataset_version_columns (dataset_version_id, dataset_column_id, inferred_type, profile)
-          VALUES (${versionId}, ${columnId}, ${String(profile.columns[index].inferredType)}, ${JSON.stringify(profile.columns[index])})`;
+        await sql`INSERT INTO dataset_version_columns (dataset_id, dataset_version_id, dataset_column_id, inferred_type, profile)
+          VALUES (${datasetId}, ${versionId}, ${columnId}, ${String(profile.columns[index].inferredType)}, ${JSON.stringify(profile.columns[index])})`;
       }
       const chunkSize = 400;
       for (let offset = 0; offset < parsed.records.length; offset += chunkSize) {
