@@ -15,7 +15,7 @@
 1. Apply neon/migrations/202701010007_phase8_operational_security.sql after migrations 001–006.
 2. Confirm the existing production IP_HASH_SECRET is set to a long, random secret. Do not paste it into chat or commit it. The same secret is used to HMAC rate-limit identifiers and existing public-survey IP hashes.
 3. Deploy the merged application.
-4. Check /api/health/live (process responds) and /api/health/ready (Neon is reachable and Firebase Admin environment is present).
+4. Check /api/health/live (process responds), /api/health/ready (Neon is reachable and Firebase Admin environment is present), and /api/health (readiness summary).
 5. Verify Google popup authentication, microphone permissions, uploads, survey submission and AI Analyst after deployment.
 
 ## Initial rate-limit policies
@@ -27,7 +27,7 @@
 | Dataset preview POST | 10 | 10 minutes | Authenticated user |
 | Public survey response POST | 20 | 10 minutes | Survey + client IP |
 
-These are conservative initial defaults, not final commercial quotas. The rate-limit table stores only HMAC keys and counters. Expired buckets should be pruned periodically; no scheduled cleanup worker is included yet.
+These are conservative initial defaults, not final commercial quotas. The rate-limit table stores only HMAC keys and counters. Expired buckets should be pruned periodically with `DELETE FROM public.api_rate_limits WHERE expires_at < now();` (run during a maintenance window); no scheduled cleanup worker is included yet.
 
 ## Important scope and limitations
 
