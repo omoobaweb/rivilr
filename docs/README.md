@@ -9,3 +9,4 @@
 - [Phase 4 — Survey Studio and response collection](./phase-4/README.md)
 - [Phase 5 — AI Analyst and evidence-backed investigation](./phase-5/README.md)
 - [Phase 6 — Visualisation Studio and dashboards](./phase-6/README.md)
+- [Phase 7 — Voice Analyst and evidence-backed reports](./phase-7/README.md)
