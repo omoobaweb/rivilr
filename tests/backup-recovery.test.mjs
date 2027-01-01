@@ -39,8 +39,9 @@ test("restore guard rejects production and unsafe targets", () => {
     productionUrl: "postgresql://user:pass@ep-prod.neon.tech/neondb?sslmode=require", targetName: "recovery_drill",
     confirmation: "I_UNDERSTAND_THIS_REPLACES_THE_TARGET_DATABASE" };
   assert.equal(validateRecoveryTarget(base).databaseName, "recovery_drill");
-  assert.throws(() => validateRecoveryTarget({ ...base, targetUrl: base.productionUrl, targetName: "neondb" }), /must not equal DATABASE_URL/);
+  assert.throws(() => validateRecoveryTarget({ ...base, targetUrl: base.productionUrl, targetName: "neondb" }), /same host and database/);
   assert.throws(() => validateRecoveryTarget({ ...base, targetName: "neondb" }), /disposable/);
+  assert.throws(() => validateRecoveryTarget({ ...base, targetUrl: "postgresql://other:pw@ep-prod.neon.tech/neondb", targetName: "recovery_drill" }), /same host and database/);
   assert.throws(() => validateRecoveryTarget({ ...base, confirmation: "" }), /exact confirmation phrase/);
 });
 test("restore invokes pg_restore with fail-fast and ownership-safe flags", () => {
