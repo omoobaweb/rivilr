@@ -1,6 +1,14 @@
-# Phase 9.1 — Tenant isolation verification
+# Phase 9 — Production assurance
+
+## Phase 9.1 — Tenant isolation verification
 
 **Status:** Automated database-backed verification added; must be run against a disposable Neon branch before it can be marked passed.
+
+## Phase 9.2 — Backup and recovery
+
+**Status:** Backup artifact verification and a guarded restore-drill command are implemented. A real Neon restore drill and measured recovery evidence are still required.
+
+See [Backup and recovery runbook](./backup-and-recovery.md).
 
 ## Objective
 

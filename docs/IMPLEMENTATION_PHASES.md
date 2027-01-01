@@ -368,3 +368,24 @@ Phase 0: Decisions + foundation
 ```
 
 Phases 3 and 4 can proceed in parallel once Phase 2's dataset contracts are stable. Phase 5 depends on the stable analytical APIs from Phase 3 and the data/survey context from Phases 2 and 4. Phase 6 can start chart-spec design earlier, but production chart generation must use the real data and analysis services.
+
+
+## Phase 9.2 — Backup and recovery
+
+**Goal:** Establish repeatable backup-artifact verification and a safe, evidenced restore drill without risking the production database.
+
+### Delivered implementation slice
+
+- Added a PostgreSQL backup verifier for custom-format and plain SQL pg_dump artifacts. Custom archives are inspected with pg_restore --list; both formats receive a SHA-256 checksum, file size and verification timestamp.
+- Added a guarded custom-format restore drill requiring a dedicated RIVILR_RECOVERY_TEST_DATABASE_URL, a clearly labelled disposable database name, and an explicit confirmation phrase.
+- The restore command rejects a target identical to DATABASE_URL and uses pg_restore --exit-on-error --no-owner --no-privileges. It never creates branches, changes production configuration or drops the target database.
+- Added automated unit tests and a Neon operator runbook covering isolated branch creation, post-restore schema/data/application checks, RPO/RTO evidence and controlled cutover.
+
+**Not yet proven:** No production backup has been taken or inspected by this code, no Neon restore has been performed, and no backup retention or PITR setting is asserted. A successful artifact check is not a successful restore.
+
+### Exit gate
+
+- Confirm the actual Neon plan's backup/PITR settings and agree RPO/RTO/retention.
+- Verify a recent backup artifact and retain its checksum manifest in protected storage.
+- Restore it into a disposable Neon branch/database and complete the documented schema, row-count, source-byte, tenant-isolation and application smoke checks.
+- Record measured RPO/RTO, operator, commit and evidence location; obtain recovery-owner approval.

@@ -10,7 +10,7 @@ Phase 8 introduced security headers, request correlation IDs, health endpoints a
 
 - Full tenant isolation across every API, database query, export and public resource. Migrations 008–009 add database-level integrity constraints, but they do not prove runtime authorisation. An opt-in Neon integration test now checks selected cross-tenant writes and the active-membership predicate; authenticated HTTP end-to-end coverage remains open.
 - Independent security assessment and remediation of findings.
-- Backup integrity and successful restore to a separate target.
+- Backup integrity and successful restore to a separate target. Phase 9.2 adds local artifact verification and a guarded restore-drill command; an operator-run Neon restore and measured recovery evidence remain outstanding.
 - Production monitoring, actionable alerts and incident ownership.
 - Capacity under representative concurrent workloads.
 - Data retention, deletion and export behaviour.
@@ -61,6 +61,8 @@ Do not describe RIVILR as production-ready until the critical gates below have e
 ## Priority 1 — Recovery and operations
 
 ### 3. Backup and restore
+
+**Delivered tooling:** Phase 9.2 adds a pg_dump artifact verifier (custom archive listing plus SHA-256/size/timestamp; plain SQL header plus SHA-256) and a guarded custom-format restore command for a clearly labelled disposable PostgreSQL target. See [Phase 9.2 runbook](./phase-9/backup-and-recovery.md). These tools do not configure Neon backups or prove a restore has succeeded.
 
 **Required work**
 - Confirm the production Neon backup/PITR capability and retention configured for the actual plan.
