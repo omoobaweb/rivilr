@@ -123,3 +123,44 @@ export async function POST(request: Request, context: Context) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Could not create this visualisation." }, { status: 422 });
   }
 }
+
+export async function PUT(request: Request, context: Context) {
+  if (!isDatabaseConfigured()) return NextResponse.json({ error: "Database is not configured." }, { status: 503 });
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  const { datasetId } = await context.params;
+  if (!uuid.test(datasetId)) return NextResponse.json({ error: "Invalid dataset ID." }, { status: 400 });
+  const dataset = await getDataset(datasetId, user.id);
+  if (!dataset) return NextResponse.json({ error: "Dataset not found or access denied." }, { status: 404 });
+  let body: Record<string, unknown>;
+  try { body = await request.json() as Record<string, unknown>; } catch { return NextResponse.json({ error: "Send a valid chart configuration." }, { status: 400 }); }
+  const visualisationId = typeof body.visualisationId === "string" ? body.visualisationId : "";
+  const chartType = String(body.chartType ?? "");
+  const aggregation = String(body.aggregation ?? "count");
+  const title = typeof body.title === "string" ? body.title.trim().slice(0, 120) : "";
+  const config: Config = { chartType, xColumnId: String(body.xColumnId ?? ""), yColumnId: typeof body.yColumnId === "string" ? body.yColumnId : undefined, aggregation, title, limit: Number(body.limit) || 20 };
+  if (!uuid.test(visualisationId) || !chartTypes.has(chartType) || !aggregations.has(aggregation) || !uuid.test(config.xColumnId) || (config.yColumnId && !uuid.test(config.yColumnId)) || title.length < 2) {
+    return NextResponse.json({ error: "Provide a valid saved chart, title, chart type and dataset columns." }, { status: 400 });
+  }
+  try {
+    const sql = getDb();
+    const [existing, columnRows, storedRows] = await Promise.all([
+      sql`SELECT id FROM dataset_visualisations WHERE id=${visualisationId} AND dataset_id=${datasetId} AND organisation_id=${dataset.organisation_id}`,
+      sql`SELECT c.id,c.display_name,vc.inferred_type FROM dataset_columns c
+        JOIN dataset_version_columns vc ON vc.dataset_column_id=c.id
+        WHERE c.dataset_id=${datasetId} AND vc.dataset_version_id=${dataset.current_version_id} ORDER BY c.ordinal`,
+      sql`SELECT row_data FROM dataset_rows WHERE dataset_version_id=${dataset.current_version_id} ORDER BY row_index LIMIT 25001`
+    ]);
+    if (!existing.length) return NextResponse.json({ error: "Visualisation not found or access denied." }, { status: 404 });
+    if (storedRows.length > 25000) return NextResponse.json({ error: "This dataset exceeds the 25,000-row visualisation limit." }, { status: 413 });
+    const columns = columnRows.map(column => ({ id: String(column.id), display_name: String(column.display_name), inferred_type: String(column.inferred_type) }));
+    const result = buildResult(storedRows as Array<{ row_data: Record<string, unknown> }>, columns, config);
+    await sql`UPDATE dataset_visualisations SET name=${title},chart_type=${chartType},config=${JSON.stringify(config)},result=${JSON.stringify(result)},dataset_version_id=${dataset.current_version_id},updated_at=now()
+      WHERE id=${visualisationId} AND dataset_id=${datasetId}`;
+    await sql`INSERT INTO audit_events(organisation_id,actor_id,action,resource_type,resource_id,metadata)
+      VALUES(${dataset.organisation_id},${user.id},'visualisation.updated','dataset_visualisation',${visualisationId},${JSON.stringify({ datasetId, datasetVersion: dataset.version_number, chartType })})`;
+    return NextResponse.json({ visualisation: { id: visualisationId, name: title, chart_type: chartType, config, result, dataset_version_id: dataset.current_version_id, stale: false, updated_at: new Date().toISOString() } });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Could not update this visualisation." }, { status: 422 });
+  }
+}
