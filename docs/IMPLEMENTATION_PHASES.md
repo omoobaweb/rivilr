@@ -308,6 +308,24 @@
 
 **Launch gates still open:** independent security review, full tenant-isolation coverage, backups and restore drills, measured load tests, alerting/on-call, retention/deletion, legal/privacy review, accessibility validation, and incident/rollback exercises. This increment is not a production launch certification. A strict CSP and scheduled rate-limit bucket cleanup remain deferred.
 
+## Phase 9.1 — Tenant isolation verification
+
+**Goal:** Turn tenant-integrity controls into executable evidence before proceeding with broader production-readiness work.
+
+### Delivered implementation slice
+
+- Added an opt-in Neon integration test using a dedicated `RIVILR_TEST_DATABASE_URL`.
+- The test creates isolated fixture users and organisations, then verifies that suspended membership does not satisfy the active-membership project query.
+- The database must reject datasets and surveys that combine one organisation with another organisation's project.
+- The database must reject analysis runs and survey responses whose tenant identifiers do not match their parent dataset or survey.
+- Test fixtures are cleaned up in a `finally` block.
+- The test is skipped by default when the dedicated test database variable is absent; CI does not need production credentials.
+- Added an execution guide at `docs/phase-9/README.md`.
+
+**Safety requirement:** Run the opt-in integration test only against a disposable/non-production Neon branch with migrations 001–009 applied. Never use the production connection string.
+
+**Not yet proven:** This test does not exercise authenticated HTTP routes with Firebase identities, all role permutations, exports or public survey privacy. Phase 9.1 remains open until the database-backed test passes and the two-organisation HTTP suite is completed in a non-production environment.
+
 ## Recommended MVP release boundary
 
 The first credible MVP should complete **Phases 0–6**, with scope kept deliberately narrow:
