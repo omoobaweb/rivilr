@@ -46,8 +46,14 @@ test("restore guard rejects production and unsafe targets", () => {
 });
 test("restore invokes pg_restore with fail-fast and ownership-safe flags", () => {
   let invoked;
-  restoreArchive({ file: "/tmp/backup.dump", targetUrl: "postgresql://example/recovery_drill",
-    runner: (command, args) => { invoked = { command, args }; return { status: 0 }; } });
+  restoreArchive({ file: "/tmp/backup.dump", targetUrl: "postgresql://restore_user:secret@db.example.test:5433/recovery_drill?sslmode=require",
+    runner: (command, args, options) => { invoked = { command, args, options }; return { status: 0 }; } });
   assert.equal(invoked.command, "pg_restore");
   for (const flag of ["--exit-on-error", "--no-owner", "--no-privileges"]) assert.ok(invoked.args.includes(flag));
+  assert.ok(!invoked.args.some(value => value.includes("secret") || value.includes("restore_user")));
+  assert.equal(invoked.options.env.PGUSER, "restore_user");
+  assert.equal(invoked.options.env.PGPASSWORD, "secret");
+  assert.equal(invoked.options.env.PGHOST, "db.example.test");
+  assert.equal(invoked.options.env.PGPORT, "5433");
+  assert.equal(invoked.options.env.PGSSLMODE, "require");
 });
