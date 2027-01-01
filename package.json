@@ -11,7 +11,8 @@
     "test": "node --test",
     "backup:verify": "node scripts/backup/verify-postgres-backup.mjs",
     "recovery:drill": "node scripts/backup/restore-drill.mjs",
-    "backup:restore-drill": "node scripts/backup/restore-drill.mjs"
+    "backup:restore-drill": "node scripts/backup/restore-drill.mjs",
+    "load:health": "node scripts/load/health-smoke.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
