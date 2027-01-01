@@ -37,7 +37,7 @@ test("empty and invalid archives are rejected", async () => {
 test("restore guard rejects production and unsafe targets", () => {
   const base = { targetUrl: "postgresql://user:pass@ep-example.neon.tech/recovery_drill?sslmode=require",
     productionUrl: "postgresql://user:pass@ep-prod.neon.tech/neondb?sslmode=require", targetName: "recovery_drill",
-    confirmation: "I_UNDERSTAND_THIS_REPLACES_THE_TARGET_DATABASE" };
+    confirmation: "I_CONFIRM_TARGET_IS_DISPOSABLE" };
   assert.equal(validateRecoveryTarget(base).databaseName, "recovery_drill");
   assert.throws(() => validateRecoveryTarget({ ...base, targetUrl: base.productionUrl, targetName: "neondb" }), /same host and database/);
   assert.throws(() => validateRecoveryTarget({ ...base, targetName: "neondb" }), /disposable/);
