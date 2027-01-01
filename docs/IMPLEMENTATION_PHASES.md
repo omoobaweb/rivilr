@@ -298,6 +298,16 @@
 - No P0/P1 defects remain in core journeys.
 - Privacy, support, monitoring and rollback procedures are approved.
 
+### Phase 8 — Delivered initial hardening slice (2027-01-01)
+
+- Added global security headers (nosniff, frame denial, strict referrer policy, restricted browser capabilities, production HSTS) and retained the Firebase-compatible popup isolation policy.
+- Added fresh per-request X-Request-Id correlation IDs through middleware.
+- Added separate liveness and readiness endpoints; readiness checks Neon connectivity and Firebase Admin configuration.
+- Added atomic PostgreSQL-backed, HMAC-keyed rate limits for AI Analyst (10/minute/user), dataset uploads (5/10 minutes/user), dataset previews (10/10 minutes/user), and public survey submissions (20/10 minutes/survey/IP).
+- Added migration `neon/migrations/202701010007_phase8_operational_security.sql` and an operational setup guide.
+
+**Launch gates still open:** independent security review, full tenant-isolation coverage, backups and restore drills, measured load tests, alerting/on-call, retention/deletion, legal/privacy review, accessibility validation, and incident/rollback exercises. This increment is not a production launch certification. A strict CSP and scheduled rate-limit bucket cleanup remain deferred.
+
 ## Recommended MVP release boundary
 
 The first credible MVP should complete **Phases 0–6**, with scope kept deliberately narrow:

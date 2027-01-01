@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getDb, isDatabaseConfigured } from "@/lib/neon";
 import { MAX_UPLOAD_BYTES, parseDatasetFile, profileRecords } from "@/lib/datasets/parser.mjs";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 type Context = { params: Promise<{ projectId: string }> };
 export const runtime = "nodejs";
@@ -34,6 +35,8 @@ export async function POST(request: Request, context: Context) {
   if (!isDatabaseConfigured()) return NextResponse.json({ error: "Database is not configured." }, { status: 503 });
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  let rate; try { rate = await enforceRateLimit({ scope: "dataset-upload", identifier: user.id, limit: 5, windowSeconds: 600 }); } catch { return NextResponse.json({ error: "Rate limiting is temporarily unavailable." }, { status: 503 }); }
+  if (!rate.allowed) return NextResponse.json({ error: "Too many uploads. Please wait before trying again." }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
   const { projectId } = await context.params;
   if (!isUuid(projectId)) return NextResponse.json({ error: "Invalid project ID." }, { status: 400 });
   const project = await canAccessProject(projectId, user.id);

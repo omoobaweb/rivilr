@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getDb, isDatabaseConfigured } from "@/lib/neon";
 import { MAX_UPLOAD_BYTES, parseDatasetFile } from "@/lib/datasets/parser.mjs";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 type Context = { params: Promise<{ projectId: string }> };
 export const runtime = "nodejs";
@@ -9,6 +10,8 @@ export async function POST(request: Request, context: Context) {
   if (!isDatabaseConfigured()) return NextResponse.json({ error: "Database is not configured." }, { status: 503 });
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  let rate; try { rate = await enforceRateLimit({ scope: "dataset-preview", identifier: user.id, limit: 10, windowSeconds: 600 }); } catch { return NextResponse.json({ error: "Rate limiting is temporarily unavailable." }, { status: 503 }); }
+  if (!rate.allowed) return NextResponse.json({ error: "Too many previews. Please wait before trying again." }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
   const { projectId } = await context.params;
   const sql = getDb();
   const access = await sql`SELECT p.id FROM projects p JOIN org_memberships m ON m.organisation_id = p.organisation_id

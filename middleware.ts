@@ -2,19 +2,30 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const SESSION_COOKIE = "__session";
 
-// Middleware only checks cookie presence. Every protected page/API verifies
-// the Firebase session and organisation membership again on the server.
+// Middleware adds observability metadata and performs an inexpensive cookie-presence
+// redirect only. Protected handlers still verify Firebase sessions and tenant access.
 export function middleware(request: NextRequest) {
+  const requestId = crypto.randomUUID();
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-request-id", requestId);
   const pathname = request.nextUrl.pathname;
   const protectedRoute = pathname.startsWith("/workspace") ||
     pathname.startsWith("/api/projects") || pathname.startsWith("/api/datasets");
-  if (!protectedRoute) return NextResponse.next();
-  if (request.cookies.get(SESSION_COOKIE)?.value) return NextResponse.next();
-  if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Authentication required.", code: "UNAUTHENTICATED" }, { status: 401 });
-  const loginUrl = request.nextUrl.clone();
-  loginUrl.pathname = "/login";
-  loginUrl.searchParams.set("next", pathname);
-  return NextResponse.redirect(loginUrl);
+  let response: NextResponse;
+  if (protectedRoute && !request.cookies.get(SESSION_COOKIE)?.value) {
+    if (pathname.startsWith("/api/")) {
+      response = NextResponse.json({ error: "Authentication required.", code: "UNAUTHENTICATED" }, { status: 401 });
+    } else {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/login";
+      loginUrl.searchParams.set("next", pathname);
+      response = NextResponse.redirect(loginUrl);
+    }
+  } else {
+    response = NextResponse.next({ request: { headers: requestHeaders } });
+  }
+  response.headers.set("X-Request-Id", requestId);
+  return response;
 }
 
-export const config = { matcher: ["/workspace/:path*", "/api/projects/:path*", "/api/datasets/:path*"] };
+export const config = { matcher: ["/workspace/:path*", "/api/projects/:path*", "/api/datasets/:path*", "/api/health/:path*", "/api/public/:path*", "/((?!_next/static|_next/image|favicon.ico).*)"] };
