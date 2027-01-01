@@ -258,6 +258,19 @@
 - Reports are reproducible and export permissions are enforced.
 - Connector syncs preserve lineage and do not silently overwrite source data.
 
+### Phase 7 — Delivered initial vertical slice (2027-01-01)
+
+- Browser speech-to-text with editable transcript, permission/error states and text fallback.
+- Voice requests reuse the Phase 5 AI Analyst API and deterministic statistical engine.
+- Browser speech output includes a stop/interruption control.
+- Dataset report preview compiles saved analyses, investigations and visualisations for the current immutable dataset version.
+- Excel workbook export includes Overview, Analyses, Investigations and Visualisations sheets.
+- Print-to-PDF uses the browser print dialog; no server-side PDF generation is included.
+- No database migration is required; existing migrations 001–006 must be applied.
+- External connectors remain gated on provider selection and OAuth, credential, sync, lineage and revocation decisions.
+
+**Current limits:** speech quality/support varies by browser; reports include up to 100 saved items per type. Scheduled reports, background jobs, multi-turn voice, native PDF generation and external connector sync are deferred.
+
 ## Phase 8 — Production hardening and controlled launch
 
 **Goal:** Prove the platform is secure, reliable, observable and supportable before broad release.

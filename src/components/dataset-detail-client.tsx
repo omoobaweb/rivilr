@@ -4,6 +4,7 @@ import Link from "next/link";
 import { DatasetAnalysisClient } from "@/components/dataset-analysis-client";
 import { AIAnalystClient } from "@/components/ai-analyst-client";
 import { VisualisationStudioClient } from "@/components/visualisation-studio-client";
+import { VoiceReportsClient } from "@/components/phase7-voice-reports-client";
 type Column = { id: string; ordinal: number; source_name: string; display_name: string; inferred_type: string; profile: Record<string, unknown> };
 type Dataset = { id: string; project_id: string; name: string; source_filename: string; source_size_bytes: number; source_sha256: string; version_id: string; version_number: number; row_count: number; column_count: number; profile: { missingCells: number; missingPercent: number; duplicateRows: number; columns: Array<Record<string, unknown>> } };
 type PageRows = { row_index: number; row_data: Record<string, string> };
@@ -25,6 +26,7 @@ export function DatasetDetailClient({ dataset, columns, projectName }: { dataset
  <DatasetAnalysisClient datasetId={dataset.id} columns={columns.map(({id,display_name,inferred_type})=>({id,display_name,inferred_type}))}/>
  <AIAnalystClient datasetId={dataset.id}/>
  <VisualisationStudioClient datasetId={dataset.id} columns={columns.map(({id,display_name,inferred_type})=>({id,display_name,inferred_type}))}/>
+ <VoiceReportsClient datasetId={dataset.id} version={dataset.version_number} rowCount={dataset.row_count} columnCount={dataset.column_count}/>
  <section className="phase2-panel"><div className="phase2-table-heading"><div><span className="auth-eyebrow">SOURCE DATA</span><h2>Explore rows</h2><p>Search, sort and page through stored records. The original file is not modified.</p></div><input aria-label="Search dataset" placeholder="Search all columns…" value={search} onChange={event=>{setSearch(event.target.value);setPage(1);}}/></div>
  {sortedLabel&&<p className="phase2-sort-note">Sorted by {sortedLabel} ({direction}).</p>}{error&&<p className="workspace-alert error" role="alert">{error}</p>}
  <div className="phase2-table-scroll"><table className="phase2-data-table"><thead><tr><th>#</th>{columns.map(column=><th key={column.id}><button onClick={()=>toggleSort(column.id)}>{column.display_name}{sort===column.id?(direction==="asc"?" ↑":" ↓"):" ↕"}</button></th>)}</tr></thead>
