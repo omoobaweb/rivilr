@@ -15,6 +15,25 @@ function numeric(value: unknown): number | null {
   const parsed = Number(String(value).replace(/,/g, ""));
   return Number.isFinite(parsed) ? parsed : null;
 }
+
+async function planChart(question: string, columns: Column[]) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error("AI chart generation is not configured. Add GEMINI_API_KEY to the server environment.");
+  const model = (process.env.GEMINI_MODEL || "gemini-2.5-flash").replace(/[^a-zA-Z0-9.-]/g, "");
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(key), {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text:
+      "You are RIVILR's chart planner. Convert the request into one supported chart specification. Do not calculate or invent data. Return JSON only with chartType, xColumnId, yColumnId (or null), aggregation (count, sum, average), title. Supported chartType: bar, line, pie, scatter, table. Use exact column IDs from the schema. Scatter requires two different numeric columns. Sum and average require a numeric yColumnId. Use count when the user asks for counts or does not specify a numeric measure. Use table for a request to inspect records. Do not invent columns.\nREQUEST: " + question + "\nSCHEMA: " + JSON.stringify(columns.map(column => ({ id: column.id, label: column.display_name, type: column.inferred_type })))
+    }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 500, responseMimeType: "application/json" } }),
+    signal: AbortSignal.timeout(30000)
+  });
+  const payload = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+  if (!response.ok) throw new Error("The AI chart planner could not complete this request (" + response.status + "). Check Gemini configuration and quota.");
+  const text = payload.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("") || "";
+  try { return JSON.parse(text) as Record<string, unknown>; }
+  catch { throw new Error("The AI chart planner returned an invalid specification. Please rephrase the request."); }
+}
+
 async function getDataset(datasetId: string, userId: string) {
   const sql = getDb();
   const rows = await sql`SELECT d.id,d.project_id,d.organisation_id,d.current_version_id,v.version_number,v.row_count
@@ -95,12 +114,13 @@ export async function POST(request: Request, context: Context) {
   if (dataset.row_count > 25000) return NextResponse.json({ error: "Visualisation currently supports datasets with up to 25,000 rows." }, { status: 413 });
   let body: Record<string, unknown>;
   try { body = await request.json() as Record<string, unknown>; } catch { return NextResponse.json({ error: "Send a valid chart configuration." }, { status: 400 }); }
-  const chartType = String(body.chartType ?? "");
-  const aggregation = String(body.aggregation ?? "count");
-  const title = typeof body.title === "string" ? body.title.trim().slice(0, 120) : "";
-  const config: Config = { chartType, xColumnId: String(body.xColumnId ?? ""), yColumnId: typeof body.yColumnId === "string" ? body.yColumnId : undefined, aggregation, title, limit: Number(body.limit) || 20 };
-  if (!chartTypes.has(chartType) || !aggregations.has(aggregation) || !uuid.test(config.xColumnId) || (config.yColumnId && !uuid.test(config.yColumnId)) || title.length < 2) {
-    return NextResponse.json({ error: "Provide a title, supported chart type and valid dataset columns." }, { status: 400 });
+  const question = typeof body.question === "string" ? body.question.trim().slice(0, 1000) : "";
+  let chartType = String(body.chartType ?? "");
+  let aggregation = String(body.aggregation ?? "count");
+  let title = typeof body.title === "string" ? body.title.trim().slice(0, 120) : "";
+  let config: Config = { chartType, xColumnId: String(body.xColumnId ?? ""), yColumnId: typeof body.yColumnId === "string" ? body.yColumnId : undefined, aggregation, title, limit: Number(body.limit) || 20 };
+  if ((!question && (!chartTypes.has(chartType) || !aggregations.has(aggregation) || !uuid.test(config.xColumnId) || (config.yColumnId && !uuid.test(config.yColumnId)) || title.length < 2)) || question.length > 1000) {
+    return NextResponse.json({ error: "Provide a chart request or a valid chart title, type and dataset columns." }, { status: 400 });
   }
   try {
     const sql = getDb();
@@ -112,6 +132,16 @@ export async function POST(request: Request, context: Context) {
     ]);
     if (storedRows.length > 25000) return NextResponse.json({ error: "This dataset exceeds the 25,000-row visualisation limit." }, { status: 413 });
     const columns = columnRows.map(column => ({ id: String(column.id), display_name: String(column.display_name), inferred_type: String(column.inferred_type) }));
+    if (question) {
+      const plan = await planChart(question, columns);
+      chartType = String(plan.chartType ?? "");
+      aggregation = String(plan.aggregation ?? "count");
+      title = (typeof body.title === "string" && body.title.trim() ? body.title.trim() : String(plan.title ?? "AI-generated visualisation")).slice(0, 120);
+      config = { chartType, xColumnId: String(plan.xColumnId ?? ""), yColumnId: typeof plan.yColumnId === "string" ? plan.yColumnId : undefined, aggregation, title, limit: 20 };
+      if (!chartTypes.has(chartType) || !aggregations.has(aggregation) || !columns.some(column => column.id === config.xColumnId) || (config.yColumnId && !columns.some(column => column.id === config.yColumnId)) || title.length < 2) {
+        return NextResponse.json({ error: "The AI chart planner returned unsupported columns or settings. Please clarify your request." }, { status: 422 });
+      }
+    }
     const result = buildResult(storedRows as Array<{ row_data: Record<string, unknown> }>, columns, config);
     const id = randomUUID();
     await sql`INSERT INTO dataset_visualisations(id,organisation_id,project_id,dataset_id,dataset_version_id,created_by,name,chart_type,config,result)
