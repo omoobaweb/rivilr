@@ -6,8 +6,18 @@ import { parseArgs, validateBackupPath, verifyBackup } from "./verify-postgres-b
 
 export function validateRecoveryTarget({ targetUrl, productionUrl, targetName, confirmation }) {
   if (!targetUrl) throw new Error("RIVILR_RECOVERY_TEST_DATABASE_URL is required.");
-  if (productionUrl && targetUrl === productionUrl) throw new Error("Recovery target must not equal DATABASE_URL.");
-  if (!targetName || !/(recovery|restore|drill|scratch|test)/i.test(targetName)) throw new Error("Target name must identify a disposable recovery/restore/drill/scratch/test database.");
+  if (productionUrl) {
+    try {
+      const production = new URL(productionUrl);
+      const candidate = new URL(targetUrl);
+      if (production.hostname === candidate.hostname && production.pathname === candidate.pathname) {
+        throw new Error("Recovery target must not point to the same host and database as DATABASE_URL.");
+      }
+    } catch (error) {
+      if (error.message.startsWith("Recovery target must not")) throw error;
+    }
+  }
+  if (!targetName || !/(^|[_-])(recovery|restore|drill|scratch|test)([_-]|$)/i.test(targetName)) throw new Error("Target name must identify a disposable recovery/restore/drill/scratch/test database.");
   let parsed;
   try { parsed = new URL(targetUrl); } catch { throw new Error("Recovery target must be a valid PostgreSQL URL."); }
   if (!["postgres:", "postgresql:"].includes(parsed.protocol)) throw new Error("Recovery target must use PostgreSQL.");
