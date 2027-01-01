@@ -13,3 +13,4 @@
 - [Phase 8 — Production hardening and controlled launch](./phase-8/README.md)
 - [Phase 9.1 — Tenant isolation verification](./phase-9/README.md)
 - [Phase 9 — Production assurance](./phase-9/README.md)
+- [Phase 9.2 — Backup and recovery runbook](./phase-9/backup-and-recovery.md)
