@@ -12,3 +12,4 @@
 - [Phase 7 — Voice Analyst and evidence-backed reports](./phase-7/README.md)
 - [Phase 8 — Production hardening and controlled launch](./phase-8/README.md)
 - [Phase 9.1 — Tenant isolation verification](./phase-9/README.md)
+- [Phase 9 — Production assurance](./phase-9/README.md)
