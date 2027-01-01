@@ -22,6 +22,8 @@ test("tenant integrity migration binds tenant-owned records to their actual pare
   assert.match(migration, /organisation_id, project_id, survey_id/);
   assert.match(migration, /different dataset or tenant/);
   assert.match(migration, /alter column dataset_id set not null/);
+  const dashboardRoute = await read("../src/app/api/datasets/[datasetId]/dashboards/route.ts");
+  assert.match(dashboardRoute, /dataset_dashboard_items\(dashboard_id,visualisation_id,dataset_id,position\)/);
 });
 
 test("dataset API reads and mutations require active organisation membership", async () => {
