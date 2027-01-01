@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { GoogleAuthProvider, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, updateProfile } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase/client";
+import { formatFirebaseAuthError } from "@/lib/firebase/auth-errors.mjs";
 
 type Mode = "login" | "signup" | "forgot";
 
@@ -21,7 +22,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
     const idToken = await user.getIdToken(true);
     const response = await fetch("/api/auth/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken }) });
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error ?? "Could not establish your session.");
+    if (!response.ok) {
+      const detail = typeof result.error === "string" ? result.error : "The server rejected the sign-in session.";
+      throw new Error(`Your Firebase sign-in succeeded, but RIVILR could not create your workspace session (HTTP ${response.status}). ${detail}`);
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -47,8 +51,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         setNotice("If an account exists for that address, a password reset email has been sent. Follow the secure link in the email to choose a new password.");
       }
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Something went wrong. Please try again.";
-      setError(message.replace(/^Firebase: /, "").replace(/ \(auth\/[\w-]+\)\.?$/, ""));
+      setError(formatFirebaseAuthError(cause));
     } finally { setBusy(false); }
   }
 
@@ -58,7 +61,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
       const credential = await signInWithPopup(getFirebaseAuth(), new GoogleAuthProvider());
       await establishSession(credential.user);
       router.replace("/workspace"); router.refresh();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Google sign-in is unavailable."); setBusy(false); }
+    } catch (cause) {
+      setError(formatFirebaseAuthError(cause));
+    } finally { setBusy(false); }
   }
 
   const isForgot = mode === "forgot";
