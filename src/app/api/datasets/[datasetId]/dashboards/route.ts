@@ -57,8 +57,8 @@ export async function POST(request: Request, context: Context) {
   await sql`INSERT INTO dataset_dashboards(id,organisation_id,project_id,dataset_id,created_by,name)
     VALUES(${dashboardId},${dataset.organisation_id},${dataset.project_id},${datasetId},${user.id},${name})`;
   for (let position = 0; position < ids.length; position += 1) {
-    await sql`INSERT INTO dataset_dashboard_items(dashboard_id,visualisation_id,position)
-      VALUES(${dashboardId},${String(ids[position])},${position})`;
+    await sql`INSERT INTO dataset_dashboard_items(dashboard_id,visualisation_id,dataset_id,position)
+      VALUES(${dashboardId},${String(ids[position])},${datasetId},${position})`;
   }
   await sql`INSERT INTO audit_events(organisation_id,actor_id,action,resource_type,resource_id,metadata)
     VALUES(${dataset.organisation_id},${user.id},'dashboard.created','dataset_dashboard',${dashboardId},${JSON.stringify({ datasetId, chartCount: ids.length })})`;
