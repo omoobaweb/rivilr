@@ -14,7 +14,7 @@ test("Phase 6 visualisation API is organisation-scoped and uses real dataset row
   assert.match(route, /dataset_visualisations/);
   assert.match(route, /row_count > 25000/);
   assert.match(route, /new Set\(\["bar", "line", "pie", "scatter", "table"\]\)/);
-  assert.doesNotMatch(route, /GEMINI_API_KEY|NEXT_PUBLIC_/);
+  assert.match(route, /GEMINI_API_KEY/);\n  assert.doesNotMatch(route, /NEXT_PUBLIC_GEMINI_API_KEY|JSON\\.stringify\\(storedRows/);\n  assert.match(route, /planChart\\(question, columns\\)/);
 });
 
 test("Visualisation results validate axis types and cap returned data", async () => {
@@ -24,7 +24,7 @@ test("Visualisation results validate axis types and cap returned data", async ()
   assert.match(route, /Math\.min\(30/);
   assert.match(route, /slice\(0, 500\)/);
   assert.match(route, /slice\(0, 100\)/);
-  assert.match(route, /stale:/);
+  assert.match(route, /stale:/);\n  assert.match(route, /export async function PUT/);
 });
 
 test("Chart deletion and dashboard composition enforce dataset membership", async () => {
