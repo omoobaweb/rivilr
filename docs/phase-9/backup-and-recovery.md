@@ -42,7 +42,7 @@ The plain SQL check validates a recognisable pg_dump header and checksum; it doe
 4. Set these variables in a protected local shell; never commit them:
    - RIVILR_RECOVERY_TEST_DATABASE_URL: connection URL for the disposable target.
    - RIVILR_RECOVERY_TARGET_NAME: exact database name from that URL, including its safety marker.
-   - RIVILR_CONFIRM_RECOVERY_TARGET=I_UNDERSTAND_THIS_REPLACES_THE_TARGET_DATABASE.
+   - RIVILR_CONFIRM_RECOVERY_TARGET=I_CONFIRM_TARGET_IS_DISPOSABLE.
 5. Run:
 
 ~~~bash
