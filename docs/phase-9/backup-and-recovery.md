@@ -38,7 +38,7 @@ The plain SQL check validates a recognisable pg_dump header and checksum; it doe
 
 1. In Neon, create a **new disposable branch/database** from the appropriate point in time. Never select production as the restore target.
 2. Ensure the target database name contains recovery, restore, drill, scratch or test. The guard requires the exact name to match RIVILR_RECOVERY_TARGET_NAME.
-3. Confirm the target is disposable and contains no data that must be retained. The restore command replays the archive into that target and may create or replace objects with matching names.
+3. Confirm the target is a fresh, disposable database and contains no data that must be retained. The restore command does not drop existing objects; name conflicts can make the restore fail, so use a clean target.
 4. Set these variables in a protected local shell; never commit them:
    - RIVILR_RECOVERY_TEST_DATABASE_URL: connection URL for the disposable target.
    - RIVILR_RECOVERY_TARGET_NAME: exact database name from that URL, including its safety marker.
