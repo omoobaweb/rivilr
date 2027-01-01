@@ -192,6 +192,6 @@ The release record must include:
 
 ### 4. Monitoring and incident response — implementation update
 
-**Delivered code:** API request completion events now include request ID, method, sanitized route, status and duration. Readiness failures emit safe dependency codes. The structured logger uses an allowlist and excludes request/response content, query strings, credentials, cookies, email addresses and survey answers. See [Phase 9.3 runbook](./phase-9/monitoring-and-incident-response.md).
+**Delivered code:** API ingress events now include request ID, method and sanitized route; downstream status and latency must be measured using hosting-provider request telemetry. Readiness failures emit safe dependency codes. The structured logger uses an allowlist and excludes request/response content, query strings, credentials, cookies, email addresses and survey answers. See [Phase 9.3 runbook](./phase-9/monitoring-and-incident-response.md).
 
 **Still outstanding:** Configure and test Vercel/Neon alerts to an approved recipient, assign primary/backup incident owners, review log retention/drain access and complete tabletop exercises. Application log emission alone does not prove alert delivery or operational response.

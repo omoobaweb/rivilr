@@ -4,7 +4,7 @@
 
 ## What the application emits
 
-- API request completion events include request ID, method, sanitized route, status and duration.
+- API ingress events include request ID, method and sanitized route. Middleware does not claim downstream response status or end-to-end duration; use Vercel's request metrics/runtime telemetry for those measures.
 - Readiness failures emit a dependency event for Neon connectivity, required rate-limit storage, or Firebase Admin configuration.
 - Events are JSON records suitable for Vercel runtime logs or a log drain.
 - Only allowlisted operational fields are emitted. Query strings, request/response bodies, cookies, authorization headers, database URLs, email addresses and survey answers are excluded.

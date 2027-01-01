@@ -398,7 +398,7 @@ Phases 3 and 4 can proceed in parallel once Phase 2's dataset contracts are stab
 ### Delivered implementation slice
 
 - Added a structured JSON logger with an explicit operational-field allowlist, value bounds, route normalization and credential/token redaction.
-- Middleware emits API request completion events with request ID, method, sanitized route, status and duration; health liveness probes are excluded from routine request logs.
+- Middleware emits API ingress events with request ID, method and sanitized route; it does not misrepresent downstream status or end-to-end duration. Health liveness probes are excluded from routine request logs.
 - Readiness endpoint emits safe failure events for missing database configuration, Neon connectivity, rate-limit migration state and Firebase Admin configuration. Raw exception text and secrets are not logged.
 - Added unit tests for field allowlisting, query removal, opaque ID normalization, secret redaction and numeric bounds.
 - Added an operator runbook covering Vercel/Neon log inspection, alert policy, database/auth/AI/data-exposure/deployment incidents and acceptance checks.
