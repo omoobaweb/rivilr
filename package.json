@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test"
+    "test": "node --test",
+    "backup:verify": "node scripts/backup/verify-postgres-backup.mjs",
+    "recovery:drill": "node scripts/backup/restore-drill.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
