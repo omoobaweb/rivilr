@@ -21,9 +21,11 @@ const AUTH_ERROR_MESSAGES = {
 export function formatFirebaseAuthError(cause) {
   const error = cause && typeof cause === "object" ? cause : {};
   const code = typeof error.code === "string" ? error.code : "";
-  const rawMessage = typeof error.message === "string" ? error.message.replace(/^Firebase: /, "").replace(/ \\(auth\\/[\\w-]+\\)\\.?$/, "") : "";
+  const rawMessage = typeof error.message === "string"
+    ? error.message.replace(/^Firebase: /, "").replace(/ \(auth\/[\w-]+\)\.?$/, "")
+    : "";
   const friendly = AUTH_ERROR_MESSAGES[code];
-  if (friendly) return code ? `${friendly} (Firebase error: ${code})` : friendly;
+  if (friendly) return `${friendly} (Firebase error: ${code})`;
   if (rawMessage && code) return `${rawMessage} (Firebase error: ${code})`;
   if (rawMessage) return rawMessage;
   return "Authentication failed for an unknown reason. Please try again. If it continues, contact support and share the browser console error.";
