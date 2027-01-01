@@ -37,7 +37,7 @@ export function restoreArchive({ file, targetUrl, runner = spawnSync }) {
     PGPORT: parsed.port || "5432",
     PGUSER: decodeURIComponent(parsed.username),
     PGPASSWORD: decodeURIComponent(parsed.password),
-    PGDATABASE: decodeURIComponent(parsed.pathname.replace(/^\\//, "")),
+    PGDATABASE: decodeURIComponent(parsed.pathname.slice(1)),
     ...(sslMode ? { PGSSLMODE: sslMode } : {})
   };
   const result = runner("pg_restore", ["--verbose", "--exit-on-error", "--no-owner", "--no-privileges", "--dbname", env.PGDATABASE, file],
