@@ -150,7 +150,8 @@ export async function POST(request: Request, context: Context) {
       VALUES(${dataset.organisation_id},${user.id},'visualisation.created','dataset_visualisation',${id},${JSON.stringify({ datasetId, datasetVersion: dataset.version_number, chartType })})`;
     return NextResponse.json({ visualisation: { id, name: title, chart_type: chartType, config, result, dataset_version_id: dataset.current_version_id, stale: false, created_at: new Date().toISOString() } }, { status: 201 });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Could not create this visualisation." }, { status: 422 });
+    const message = error instanceof Error ? error.message : "Could not create this visualisation.";
+    return NextResponse.json({ error: message }, { status: /not configured/i.test(message) ? 503 : 422 });
   }
 }
 
