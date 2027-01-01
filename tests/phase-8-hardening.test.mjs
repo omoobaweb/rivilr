@@ -15,8 +15,10 @@ test("middleware assigns a fresh correlation ID on every request", async () => {
 });
 test("health endpoints distinguish liveness from database and Firebase readiness", async () => {
   const live = await read("../src/app/api/health/live/route.ts");
+  const summary = await read("../src/app/api/health/route.ts");
   const ready = await read("../src/app/api/health/ready/route.ts");
   assert.match(live, /liveness/);
+  assert.match(summary, /readiness/);
   assert.doesNotMatch(live, /getDb/);
   assert.match(ready, /SELECT 1/);
   assert.match(ready, /FIREBASE_PRIVATE_KEY/);
