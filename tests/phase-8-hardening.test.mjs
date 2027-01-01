@@ -20,7 +20,8 @@ test("health endpoints distinguish liveness from database and Firebase readiness
   assert.match(live, /liveness/);
   assert.match(summary, /readiness/);
   assert.doesNotMatch(live, /getDb/);
-  assert.match(ready, /SELECT 1/);
+  assert.match(ready, /api_rate_limits/);
+  assert.match(ready, /migration_required/);
   assert.match(ready, /FIREBASE_PRIVATE_KEY/);
   assert.match(ready, /no-store/);
   assert.doesNotMatch(ready, /DATABASE_URL/);
