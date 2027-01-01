@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { GoogleAuthProvider, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, updateProfile } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase/client";
-import { formatFirebaseAuthError } from "@/lib/firebase/auth-errors";
+import { formatFirebaseAuthError } from "@/lib/firebase/auth-errors.mjs";
 
 type Mode = "login" | "signup" | "forgot";
 
