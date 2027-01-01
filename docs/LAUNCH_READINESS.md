@@ -1,6 +1,6 @@
 # RIVILR — Launch-readiness assessment and execution gates
 
-**Status:** Planning and evidence register  
+**Status:** Active evidence register; tenant-integrity implementation is in review and requires a Neon migration plus runtime verification.  
 **Baseline:** Phase 8 merged; this document does not certify production readiness.  
 **Purpose:** Turn the remaining Phase 8 launch gates into verifiable work with explicit owners, evidence and release criteria.
 
@@ -8,7 +8,7 @@
 
 Phase 8 introduced security headers, request correlation IDs, health endpoints and shared PostgreSQL-backed rate limits. The following are not proven by that implementation alone:
 
-- Full tenant isolation across every API, database query, export and public resource.
+- Full tenant isolation across every API, database query, export and public resource. A database-level integrity slice is proposed in migration 008; it does not yet prove runtime authorisation.
 - Independent security assessment and remediation of findings.
 - Backup integrity and successful restore to a separate target.
 - Production monitoring, actionable alerts and incident ownership.
@@ -31,11 +31,13 @@ Do not describe RIVILR as production-ready until the critical gates below have e
 - Trace ownership from authenticated Firebase identity through organisation membership to each database query.
 - Verify that IDs supplied by clients cannot be used to access another organisation's resource.
 - Review joins, nested resources, bulk operations, export paths and not-found/error behaviour for information leaks.
-- Add negative integration tests using two organisations and multiple roles (owner/member).
+- Add negative integration tests using two organisations and multiple roles (owner/member). A first contract-test slice checks route membership guards; it is not a substitute for database-backed integration tests.
+- Apply migration 008 after migrations 001–007 to enforce organisation/project/dataset/survey ownership relationships and same-dataset dashboard items. Review any preflight mismatch rather than bypassing it.
 - Verify public survey endpoints expose only the published survey fields and never private response or workspace data.
 
 **Acceptance evidence**
 - A route/resource matrix with each operation mapped to its server-side authorisation check.
+- Migration 008 applied successfully in the target Neon branch, with no ownership-mismatch preflight exceptions.
 - Automated cross-tenant denial tests for read, create, update, delete, preview and export paths.
 - Tests demonstrate no cross-tenant rows or metadata are returned.
 - All critical/high findings fixed and retested.
@@ -175,7 +177,7 @@ The release record must include:
 
 ## Immediate execution order
 
-1. Build the complete tenant-owned resource/API inventory and cross-tenant integration tests.
+1. Review and apply tenant-integrity migration 008 in a non-production Neon branch; complete the route inventory and two-organisation integration tests.
 2. Conduct the independent security review and remediate critical/high findings.
 3. Run a Neon restore drill in an isolated environment.
 4. Establish production alerts and incident runbooks.
