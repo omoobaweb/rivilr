@@ -36,10 +36,10 @@ test("expensive and public request surfaces are rate limited", async () => {
   const paths = ["../src/app/api/datasets/[datasetId]/ai-analyst/route.ts", "../src/app/api/projects/[projectId]/datasets/route.ts", "../src/app/api/projects/[projectId]/datasets/preview/route.ts", "../src/app/api/public/surveys/[surveyId]/responses/route.ts"];
   const sources = await Promise.all(paths.map(read));
   for (const source of sources) assert.match(source, /enforceRateLimit/);
-  assert.match(sources[0], /10, 60/);
-  assert.match(sources[1], /5, 600/);
-  assert.match(sources[2], /10, 600/);
-  assert.match(sources[3], /20, 600/);
+  assert.match(sources[0].split("export async function POST")[1], /limit:10,windowSeconds:60/);
+  assert.match(sources[1], /limit: 5, windowSeconds: 600/);
+  assert.match(sources[2], /limit: 10, windowSeconds: 600/);
+  assert.match(sources[3], /limit:20,windowSeconds:600/);
 });
 test("phase 8 documents operational steps and explicitly outstanding launch gates", async () => {
   const guide = await read("../docs/phase-8/README.md");
