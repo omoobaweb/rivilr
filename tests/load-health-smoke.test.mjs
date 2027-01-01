@@ -39,7 +39,7 @@ test("health load runner is read-only and reports latency and status counts", as
   assert.deepEqual(new Set(requested.map((item) => item.path)), new Set(["/api/health/live", "/api/health/ready"]));
 });
 
-test("health load runner validates bounded workload settings", async () => {
+test("health load runner also blocks production when passed a URL object", async () => {\n  await assert.rejects(() => runHealthLoad({ baseUrl: new URL("https://rivilr.vercel.app") }), /production/);\n});\n\ntest("health load runner validates bounded workload settings", async () => {
   await assert.rejects(() => runHealthLoad({ baseUrl: "http://localhost", iterations: 10001 }), /iterations/);
   await assert.rejects(() => runHealthLoad({ baseUrl: "http://localhost", concurrency: 26 }), /concurrency/);
 });
