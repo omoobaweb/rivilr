@@ -23,7 +23,7 @@ export function validateRecoveryTarget({ targetUrl, productionUrl, targetName, c
   if (!["postgres:", "postgresql:"].includes(parsed.protocol)) throw new Error("Recovery target must use PostgreSQL.");
   const databaseName = decodeURIComponent(parsed.pathname.replace(/^\//, ""));
   if (!databaseName || databaseName !== targetName) throw new Error("Target name must exactly match the database name in the URL.");
-  if (confirmation !== "I_UNDERSTAND_THIS_REPLACES_THE_TARGET_DATABASE") throw new Error("Set RIVILR_CONFIRM_RECOVERY_TARGET to the exact confirmation phrase.");
+  if (confirmation !== "I_CONFIRM_TARGET_IS_DISPOSABLE") throw new Error("Set RIVILR_CONFIRM_RECOVERY_TARGET to the exact confirmation phrase.");
   return { host: parsed.hostname, databaseName };
 }
 export function restoreArchive({ file, targetUrl, runner = spawnSync }) {
